@@ -12,6 +12,19 @@ export const SPEED = {
   MAX: 120,
 };
 
+/** The scripted pointer's influence, shared by the sim and the renderers. */
+export interface PointerState {
+  /** Pointer position in stage px. */
+  x: number;
+  y: number;
+  /** Influence radius, px: inside is steered, outside is dimmed. */
+  r: number;
+  /** Attract (true) or repel (false) inside the radius. */
+  attract: boolean;
+  /** Whether the pointer is present at all (`pointer=none` → false). */
+  active: boolean;
+}
+
 /** Object state as parallel arrays; one index per object. */
 export interface World {
   n: number;
@@ -21,6 +34,8 @@ export interface World {
   y: Float64Array;
   vx: Float64Array;
   vy: Float64Array;
+  /** Set by pointer-driven motions (boids); renderers read it for the overlay. */
+  pointer?: PointerState;
 }
 
 /** A running scene: the state and the rule that advances it. */
@@ -29,8 +44,18 @@ export interface Simulation {
   step(dt: number): void;
 }
 
+/** Per-run options the app passes to a motion factory. */
+export interface SimOptions {
+  /** Pointer mode (`none` default); only pointer-driven motions read it. */
+  pointer?: string;
+}
+
 /** Builds a fresh simulation for an object count and seed. */
-export type SimulationFactory = (n: number, seed: number) => Simulation;
+export type SimulationFactory = (
+  n: number,
+  seed: number,
+  options?: SimOptions,
+) => Simulation;
 
 /** Seeded initial state; four random numbers per object. */
 export function createWorld(

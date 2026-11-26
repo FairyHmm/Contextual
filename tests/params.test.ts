@@ -9,6 +9,8 @@ describe("parseParams", () => {
       n: 2000,
       seed: 7,
       motion: "line",
+      pointer: "none",
+      hud: false,
       method: "arc",
       freeze: null,
     });
@@ -20,6 +22,8 @@ describe("parseParams", () => {
       n: 100,
       seed: 1,
       motion: "line",
+      pointer: "none",
+      hud: false,
       method: null,
       freeze: null,
     });
@@ -27,7 +31,22 @@ describe("parseParams", () => {
 
   it("reads motion", () => {
     expect(parseParams("?motion=clusters").motion).toBe("clusters");
+    expect(parseParams("?motion=boids").motion).toBe("boids");
     expect(parseParams("?motion=nope").motion).toBe("line");
+  });
+
+  it("reads pointer, defaulting to none", () => {
+    expect(parseParams("?motion=boids&pointer=script:sweep").pointer).toBe(
+      "script:sweep",
+    );
+    expect(parseParams("?motion=boids").pointer).toBe("none");
+    expect(parseParams("?pointer=").pointer).toBe("none");
+  });
+
+  it("reads the hud flag", () => {
+    expect(parseParams("?hud=1").hud).toBe(true);
+    expect(parseParams("?hud=0").hud).toBe(false);
+    expect(parseParams("").hud).toBe(false);
   });
 
   it("reads freeze, including 0", () => {

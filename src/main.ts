@@ -1,17 +1,23 @@
 import { driverFor } from "./app/loop";
 import { parseParams } from "./app/params";
 import { resolve } from "./render";
+import { createHud } from "./render/utils/hud";
 import { resolveMotion } from "./sim";
 
 async function run(stage: HTMLElement): Promise<void> {
-  const { variant, method, n, seed, freeze, motion } = parseParams(
-    location.search,
-  );
+  const { variant, method, n, seed, freeze, motion, pointer, hud } =
+    parseParams(location.search);
   const create = resolve(variant, method);
-  const sim = resolveMotion(motion)(n, seed);
+  const sim = resolveMotion(motion)(n, seed, { pointer });
   const renderer = create(stage, sim.world);
   await renderer.ready;
-  await driverFor(freeze)(sim, renderer);
+  const panel = hud ? createHud() : null;
+  const onFrame = panel
+    ? (fps: number, ms: number) => {
+        panel.update(fps, ms, n, motion, sim.world.pointer);
+      }
+    : undefined;
+  await driverFor(freeze, onFrame)(sim, renderer);
 }
 
 const stage = document.getElementById("stage");

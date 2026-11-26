@@ -11,7 +11,7 @@ export const VARIANTS = [
 export type Variant = (typeof VARIANTS)[number];
 
 /** Motion scenarios. */
-export const MOTIONS = ["line", "clusters"] as const;
+export const MOTIONS = ["line", "clusters", "boids"] as const;
 export type Motion = (typeof MOTIONS)[number];
 
 /** Object-count levels. */
@@ -19,12 +19,19 @@ export const LEVELS = [100, 500, 1000, 2000, 5000] as const;
 
 export const DEFAULT_SEED = 1;
 
+/** Pointer modes; `script:<name>` selects a named Bézier path. */
+export const DEFAULT_POINTER = "none";
+
 export interface RunParams {
   variant: Variant;
   n: number;
   seed: number;
   /** Motion scenario; straight lines by default. */
   motion: Motion;
+  /** Pointer mode for pointer-driven motions (`none` default). */
+  pointer: string;
+  /** Show the dev stats panel (live only); off by default. */
+  hud: boolean;
   /** Implementation method within the variant; null = the variant's default. */
   method: string | null;
   /** Advance this many fixed steps, draw once, stop. null = run live. */
@@ -46,11 +53,14 @@ export function parseParams(search: string): RunParams {
   const seed = Number(q.get("seed") ?? DEFAULT_SEED);
   const freezeRaw = q.get("freeze");
   const freeze = freezeRaw === null ? Number.NaN : Number(freezeRaw);
+  const pointer = q.get("pointer");
   return {
     variant: isOf(variant, VARIANTS) ? variant : "2d",
     n: Number.isInteger(n) && n > 0 ? n : LEVELS[0],
     seed: Number.isInteger(seed) ? seed : DEFAULT_SEED,
     motion: isOf(motion, MOTIONS) ? motion : "line",
+    pointer: pointer !== null && pointer !== "" ? pointer : DEFAULT_POINTER,
+    hud: q.get("hud") === "1",
     method: q.get("method"),
     freeze: Number.isInteger(freeze) && freeze >= 0 ? freeze : null,
   };

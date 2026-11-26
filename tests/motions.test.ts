@@ -1,7 +1,9 @@
 import { describe, expect, it } from "vitest";
 
+import { boids } from "../src/sim/boids";
 import { clusters } from "../src/sim/clusters";
 import { line } from "../src/sim/line";
+import { pointerSource } from "../src/sim/utils/pointer";
 import { SPEED } from "../src/sim/utils/world";
 import type { World } from "../src/sim/utils/world";
 
@@ -122,5 +124,47 @@ describe("clusters", () => {
     expect(peakDensity(clustered.world)).toBeGreaterThan(
       peakDensity(straight.world) * 2,
     );
+  });
+});
+
+describe("boids", () => {
+  it("is deterministic for the same seed and pointer script", () => {
+    const a = boids(500, 1, { pointer: "script:sweep" });
+    const b = boids(500, 1, { pointer: "script:sweep" });
+    expect(a.world).toEqual(b.world);
+    for (let k = 0; k < 20; k++) {
+      a.step(1 / 60);
+      b.step(1 / 60);
+    }
+    expect(a.world).toEqual(b.world);
+  });
+
+  it("starts from the same objects as line motion", () => {
+    expect(boids(100, 3).world.x).toEqual(line(100, 3).world.x);
+    expect(boids(100, 3).world.y).toEqual(line(100, 3).world.y);
+  });
+
+  it("keeps everything on the stage over many steps", () => {
+    const sim = boids(1000, 9);
+    for (let k = 0; k < 600; k++) sim.step(1 / 60);
+    for (let i = 0; i < sim.world.n; i++) {
+      expect(onStage(sim.world, i)).toBe(true);
+    }
+  });
+
+  it("exposes an inactive pointer by default and an active one when asked", () => {
+    const off = boids(10, 1);
+    off.step(1 / 60);
+    expect(off.world.pointer?.active).toBe(false);
+    const on = boids(10, 1, { pointer: "attract" });
+    on.step(1 / 60);
+    expect(on.world.pointer?.active).toBe(true);
+    expect(on.world.pointer?.attract).toBe(true);
+  });
+
+  it("flips the pointer button across a script boundary", () => {
+    const src = pointerSource("script:sweep");
+    expect(src.sample(0).attract).toBe(true); // first segment: up
+    expect(src.sample(2.5).attract).toBe(false); // second segment: down
   });
 });

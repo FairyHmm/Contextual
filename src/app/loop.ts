@@ -7,6 +7,9 @@ const DELTA = {
   MAX: 0.1,
 };
 
+/** Per-frame readout hook for the live driver (the dev HUD). */
+export type FrameHook = (fps: number, ms: number) => void;
+
 /** Decides how a run advances the scene and when it draws. */
 export type Driver = (
   sim: Simulation,
@@ -14,16 +17,24 @@ export type Driver = (
 ) => void | Promise<void>;
 
 /** Live driver: dt from the rAF timestamp, capped at DELTA.MAX. */
-export const live: Driver = (sim, renderer) => {
-  let last: number | null = null;
-  const frame = (now: number): void => {
-    if (last !== null) sim.step(Math.min((now - last) / 1000, DELTA.MAX));
-    last = now;
-    void renderer.render(sim.world);
+export const live =
+  (onFrame?: FrameHook): Driver =>
+  (sim, renderer) => {
+    let last: number | null = null;
+    let fps = 0;
+    const frame = (now: number): void => {
+      if (last !== null) {
+        const ms = now - last;
+        fps = fps === 0 ? 1000 / ms : fps * 0.9 + (1000 / ms) * 0.1;
+        sim.step(Math.min(ms / 1000, DELTA.MAX));
+        onFrame?.(fps, ms);
+      }
+      last = now;
+      void renderer.render(sim.world);
+      requestAnimationFrame(frame);
+    };
     requestAnimationFrame(frame);
   };
-  requestAnimationFrame(frame);
-};
 
 /** Frozen: advance a fixed number of steps, draw once, stop. */
 export const frozen =
@@ -34,5 +45,5 @@ export const frozen =
   };
 
 /** `?freeze=k` selects the frozen driver; without it the run is live. */
-export const driverFor = (freeze: number | null): Driver =>
-  freeze === null ? live : frozen(freeze);
+export const driverFor = (freeze: number | null, onFrame?: FrameHook): Driver =>
+  freeze === null ? live(onFrame) : frozen(freeze);
