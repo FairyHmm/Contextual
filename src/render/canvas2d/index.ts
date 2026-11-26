@@ -10,4 +10,6 @@ export const config = {
     ...path2DMethods,
     "put-image-data": putImageData,
   },
+  // A single shared pattern/path/framebuffer cannot be tinted per object.
+  color: ["sprite", "arc"],
 } satisfies VariantDef;

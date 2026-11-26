@@ -1,5 +1,5 @@
-import { POINTER } from "./pointer-const";
-import { STAGE, type PointerState } from "./world";
+import { POINTER } from "./pointer-const.ts";
+import { STAGE, type PointerState } from "./world.ts";
 
 /** One cubic-Bézier segment of the scripted path, in stage px. */
 export interface PointerSegment {
@@ -130,3 +130,6 @@ export function scriptFor(mode: string): PointerScript {
   const name = mode.startsWith("script:") ? mode.slice("script:".length) : mode;
   return SCRIPTS[name] ?? SCRIPTS.sweep;
 }
+
+/** The named scripts, for validating `script:<name>` in the URL. */
+export const SCRIPT_NAMES = Object.keys(SCRIPTS);

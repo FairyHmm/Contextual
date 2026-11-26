@@ -17,8 +17,8 @@ describe("parseParams", () => {
     });
   });
 
-  it("falls back to defaults on bad input", () => {
-    expect(parseParams("?variant=nope&n=-3")).toEqual({
+  it("falls back to defaults when a param is absent", () => {
+    expect(parseParams("")).toEqual({
       variant: "2d",
       n: 100,
       seed: 1,
@@ -31,10 +31,25 @@ describe("parseParams", () => {
     });
   });
 
+  it("throws on unknown enum values", () => {
+    expect(() => parseParams("?variant=nope")).toThrow(/bad variant/);
+    expect(() => parseParams("?motion=nope")).toThrow(/bad motion/);
+    expect(() => parseParams("?color=nope")).toThrow(/bad color/);
+    expect(() => parseParams("?pointer=nope")).toThrow(/bad pointer/);
+    expect(() => parseParams("?pointer=script:nope")).toThrow(/bad pointer/);
+  });
+
+  it("throws on incorrect numeric values", () => {
+    expect(() => parseParams("?n=-3")).toThrow(/bad n/);
+    expect(() => parseParams("?n=abc")).toThrow(/bad n/);
+    expect(() => parseParams("?seed=1.5")).toThrow(/bad seed/);
+    expect(() => parseParams("?freeze=-1")).toThrow(/bad freeze/);
+    expect(() => parseParams("?freeze=abc")).toThrow(/bad freeze/);
+  });
+
   it("reads motion", () => {
     expect(parseParams("?motion=clusters").motion).toBe("clusters");
     expect(parseParams("?motion=boids").motion).toBe("boids");
-    expect(parseParams("?motion=nope").motion).toBe("line");
   });
 
   it("reads pointer, defaulting to none", () => {
@@ -59,7 +74,6 @@ describe("parseParams", () => {
   it("reads freeze, including 0", () => {
     expect(parseParams("?freeze=120").freeze).toBe(120);
     expect(parseParams("?freeze=0").freeze).toBe(0);
-    expect(parseParams("?freeze=-1").freeze).toBeNull();
-    expect(parseParams("?freeze=abc").freeze).toBeNull();
+    expect(parseParams("").freeze).toBeNull();
   });
 });

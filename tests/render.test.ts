@@ -39,12 +39,12 @@ describe("render registry", () => {
     }
   });
 
-  it("defaults to the fastest measured method per variant", () => {
+  it("defaults to the fastest measured colour-capable method per variant", () => {
     // sprite is the simplest blit; translate the cheapest HTML write;
-    // image the fastest svg-many write (cached sprite); d-rel the fastest single path.
+    // translate the cheapest colour-capable svg-many write; d-rel the fastest path.
     expect(fallback("2d")).toBe("sprite");
     expect(fallback("html")).toBe("translate");
-    expect(fallback("svg-many")).toBe("image");
+    expect(fallback("svg-many")).toBe("translate");
     expect(fallback("svg-path")).toBe("d-rel");
   });
 

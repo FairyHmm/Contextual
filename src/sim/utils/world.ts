@@ -1,4 +1,4 @@
-import { mulberry32 } from "./rng";
+import { mulberry32 } from "./rng.ts";
 
 /** Stage size in CSS px. */
 export const STAGE = {

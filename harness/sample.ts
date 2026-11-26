@@ -43,10 +43,20 @@ export const STAGE_FAILURE = `(() => {
   return s !== null && s.children.length === 0 ? s.textContent || "empty stage" : null;
 })()`;
 
-const percentile = (a: number[], p: number): number =>
-  a.toSorted((x, y) => x - y)[Math.floor(a.length * p)];
+const percentile = (a: number[], p: number): number => {
+  const sorted = a.toSorted((x, y) => x - y);
+  const at = Math.min(sorted.length - 1, Math.floor(sorted.length * p));
+  return sorted[at] ?? 0;
+};
 
-export const median = (a: number[]) => percentile(a, 0.5);
+/** Median: the middle sample, or the mean of the two middle for even counts. */
+export const median = (a: number[]): number => {
+  const sorted = a.toSorted((x, y) => x - y);
+  const mid = Math.floor(sorted.length / 2);
+  if (sorted.length === 0) return 0;
+  if (sorted.length % 2 === 1) return sorted[mid] ?? 0;
+  return ((sorted[mid - 1] ?? 0) + (sorted[mid] ?? 0)) / 2;
+};
 
 /** One measured frame, as recorded in the page. */
 export interface Frame {

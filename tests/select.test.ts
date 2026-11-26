@@ -8,12 +8,22 @@ import { select } from "../harness/select";
 // has three shapes, and these tests pin how each one resolves.
 
 const ENTRIES: Entry[] = [
-  { variant: "2d", method: "sprite", name: "2d/sprite" },
-  { variant: "html", method: "translate", name: "html/translate" },
-  { variant: "html", method: "transform", name: "html/transform" },
-  { variant: "svg-many", method: "translate", name: "svg-many/translate" },
-  { variant: "svg-many", method: "transform", name: "svg-many/transform" },
-  { variant: "svg-path", method: "d", name: "svg-path/d" },
+  { variant: "2d", method: "sprite", name: "2d/sprite", color: true },
+  { variant: "html", method: "translate", name: "html/translate", color: true },
+  { variant: "html", method: "transform", name: "html/transform", color: true },
+  {
+    variant: "svg-many",
+    method: "translate",
+    name: "svg-many/translate",
+    color: true,
+  },
+  {
+    variant: "svg-many",
+    method: "transform",
+    name: "svg-many/transform",
+    color: true,
+  },
+  { variant: "svg-path", method: "d", name: "svg-path/d", color: false },
 ];
 
 const pick = (method?: string): Entry[] => select(ENTRIES, { method }).entries;
@@ -69,6 +79,20 @@ describe("select", () => {
 
   it("runs everything when no token is given", () => {
     expect(pick()).toHaveLength(ENTRIES.length);
+  });
+
+  it("drops single-fill methods when colour is requested", () => {
+    const { entries, dropped } = select(ENTRIES, {
+      query: "color=speed",
+    });
+    expect(entries.map(e => e.name)).not.toContain("svg-path/d");
+    expect(dropped).toEqual(["svg-path/d"]);
+  });
+
+  it("keeps single-fill methods when colour is off or none", () => {
+    expect(select(ENTRIES, { query: "color=none" }).dropped).toEqual([]);
+    expect(select(ENTRIES, {}).dropped).toEqual([]);
+    expect(pick("svg-path/d")).toHaveLength(1);
   });
 
   it("fails on an unknown variant, method or pinned method", () => {

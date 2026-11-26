@@ -14,4 +14,9 @@ export type RendererFactory = (stage: HTMLElement, world: World) => Renderer;
 export interface VariantDef {
   default: string;
   methods: Record<string, RendererFactory>;
+  /**
+   * Methods that can be tinted per object. Omitted means every method supports
+   * it; a list (possibly empty) names exactly the ones that do.
+   */
+  color?: readonly string[];
 }

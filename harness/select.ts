@@ -4,7 +4,7 @@
 //   html/translate  one variant's one method
 //   translate       that name in every variant that has it
 
-import { type Entry, list } from "./lib.ts";
+import { type Entry, list, wantsColor } from "./lib.ts";
 
 type MethodRef =
   | { kind: "variant"; variant: string }
@@ -49,12 +49,14 @@ export interface Selection {
   entries: Entry[];
   /** Bare method names that spanned more than one variant, e.g. `translate`. */
   shared: string[];
+  /** Methods dropped because they cannot be tinted (colour was requested). */
+  dropped: string[];
 }
 
 /** Narrows entries by the --method flag; unknown tokens fail. */
 export function select(
   entries: Entry[],
-  flags: { method?: string | undefined },
+  flags: { method?: string | undefined; query?: string | undefined },
 ): Selection {
   const names = new Set(entries.map(e => e.method));
   const refs = list(flags.method).map(token => parse(token, names));
@@ -71,14 +73,21 @@ export function select(
     e => refs.length === 0 || refs.some(ref => matches(e, ref)),
   );
 
+  // A colour sweep can only compare methods that tint per object; drop the
+  // single fill/sprite/path methods (and say so) rather than drawing them
+  // uncoloured and reporting a false mismatch.
+  const color = wantsColor(flags.query);
+  const dropped = color ? picked.filter(e => !e.color).map(e => e.name) : [];
+  const kept = color ? picked.filter(e => e.color) : picked;
+
   // Only a bare method name can span variants.
   const shared = refs
     .filter((ref): ref is { kind: "name"; name: string } => ref.kind === "name")
     .flatMap(ref => {
-      const hit = picked.filter(e => e.method === ref.name);
+      const hit = kept.filter(e => e.method === ref.name);
       const variants = new Set(hit.map(e => e.variant));
       return variants.size < 2 ? [] : [ref.name];
     });
 
-  return { entries: picked, shared };
+  return { entries: kept, shared, dropped };
 }

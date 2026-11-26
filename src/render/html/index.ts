@@ -12,4 +12,6 @@ export const config = {
     typed,
     rules,
   },
+  // These move a shared class/var/rule and never set a per-object colour.
+  color: ["translate", "transform", "inline", "contain", "will-change"],
 } satisfies VariantDef;

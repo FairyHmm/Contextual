@@ -95,7 +95,7 @@ const browser = await launch();
 try {
   const reference = app.entries.find(e => e.name === REFERENCE);
   if (reference === undefined) throw new Error(`no reference ${REFERENCE}`);
-  const { entries: picked, shared } = select(app.entries, values);
+  const { entries: picked, shared, dropped } = select(app.entries, values);
   const others = picked.filter(e => e !== reference);
   if (shared.length > 0) {
     console.log(
@@ -108,6 +108,12 @@ try {
               .join(" + "),
           )
           .join(", ")}. Use --method html/translate to pick one.`,
+    );
+  }
+  if (dropped.length > 0) {
+    console.log(
+      `! colour requested: skipping ${dropped.length} method(s) that ` +
+        `cannot be tinted per object: ${dropped.join(", ")}.`,
     );
   }
 

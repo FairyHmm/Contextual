@@ -108,7 +108,7 @@ export async function run(opts: RunOptions): Promise<void> {
     "privacy.reduceTimerPrecision": false, // timer precision
   });
   try {
-    const { entries, shared } = select(app.entries, opts);
+    const { entries, shared, dropped } = select(app.entries, opts);
     const page = await browser.newPage({ viewport: VIEWPORT });
     const mode = opts.mode;
     const budget = mode.capped ? 1000 / mode.hz : 0;
@@ -148,6 +148,14 @@ export async function run(opts: RunOptions): Promise<void> {
         yellow(
           `! ${shared.join(", ")} exists in more than one variant: ` +
             `running ${names}. Use --method html/translate to pick one.`,
+        ),
+      );
+    }
+    if (dropped.length > 0) {
+      console.log(
+        yellow(
+          `! colour requested: skipping ${dropped.length} method(s) that ` +
+            `cannot be tinted per object: ${dropped.join(", ")}.`,
         ),
       );
     }
