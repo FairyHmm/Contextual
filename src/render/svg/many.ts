@@ -1,5 +1,10 @@
+import type { World } from "../../sim/utils/world";
+import { speedColor } from "../utils/color";
 import type { RendererFactory } from "../utils/types";
 import { circleDot, circleTile, mountSvg, SVG_NS } from "./setup";
+
+/** Speed in px/s for object `i`. */
+const speedOf = (w: World, i: number): number => Math.hypot(w.vx[i], w.vy[i]);
 
 // svg-many: one <circle> per object, positioned every frame. Each method changes
 // only how the position is written.
@@ -36,15 +41,21 @@ export function many(
   create: Emitter = circleDot,
 ): RendererFactory {
   return (stage, world) => {
-    const { layer } = mountSvg(stage, world);
+    const { layer, spot } = mountSvg(stage, world);
     const dots = mountDots(layer, world.n, create);
     const puts = dots.map(setup);
     return {
       render(w) {
         const { x, y, n } = w;
+        const color = w.colorSpeed === true;
         for (let i = 0; i < n; i++) {
           puts[i](Math.round(x[i]), Math.round(y[i]));
+          // A shared <image>/<use> sprite cannot be tinted per object.
+          if (color && !(dots[i] instanceof SVGImageElement)) {
+            dots[i].setAttribute("fill", speedColor(speedOf(w, i)));
+          }
         }
+        spot.update(w.pointer);
       },
     };
   };
@@ -90,7 +101,7 @@ export const transformDom = many(dot => {
 
 /** CSS `translate` on a shared class. */
 export const translate: RendererFactory = (stage, world) => {
-  const { layer } = mountSvg(stage, world);
+  const { layer, spot } = mountSvg(stage, world);
   const style = document.createElement("style");
   style.textContent = ".dot{translate:0px 0px}";
   document.head.append(style);
@@ -102,16 +113,19 @@ export const translate: RendererFactory = (stage, world) => {
   return {
     render(w) {
       const { x, y, n } = w;
+      const color = w.colorSpeed === true;
       for (let i = 0; i < n; i++) {
         dots[i].style.translate = `${Math.round(x[i])}px ${Math.round(y[i])}px`;
+        if (color) dots[i].setAttribute("fill", speedColor(speedOf(w, i)));
       }
+      spot.update(w.pointer);
     },
   };
 };
 
 /** One `<use>` per object, moved by per-instance `x`/`y` lengths. */
 export const use: RendererFactory = (stage, world) => {
-  const { layer, defs } = mountSvg(stage, world);
+  const { layer, defs, spot } = mountSvg(stage, world);
   const tile = circleTile(defs);
   const id = `dot-${Math.random().toString(36).slice(2)}`;
   tile.id = id;
@@ -130,6 +144,7 @@ export const use: RendererFactory = (stage, world) => {
         xs[i].value = Math.round(x[i]);
         ys[i].value = Math.round(y[i]);
       }
+      spot.update(w.pointer);
     },
   };
 };

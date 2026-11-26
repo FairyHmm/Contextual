@@ -1,4 +1,5 @@
 import type { World } from "../../sim/utils/world";
+import { paintSpotlight } from "../utils/spotlight";
 import { surface } from "../utils/surface";
 import type { RendererFactory } from "../utils/types";
 import { CIRCLE, STYLE } from "../utils/visual";
@@ -30,6 +31,8 @@ export function method(painter: Painter, clear = true): RendererFactory {
         }
         ctx.fillStyle = STYLE.FILL;
         paint(ctx, w);
+        const p = w.pointer;
+        if (p?.active === true) paintSpotlight(ctx, p, dpr, width, height);
       },
     };
   };

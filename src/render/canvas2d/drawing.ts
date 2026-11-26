@@ -1,9 +1,11 @@
+import type { World } from "../../sim/utils/world";
+import { speedColor } from "../utils/color";
 import type { RendererFactory } from "../utils/types";
 import { CIRCLE } from "../utils/visual";
 import { circleTile, method, TAU } from "./setup";
 
-// Methods
-// The name is the `?method=` value.
+/** Speed in px/s for object `i`. */
+const speedOf = (w: World, i: number): number => Math.hypot(w.vx[i], w.vy[i]);
 
 /** One pre-rendered circle blitted with drawImage at whole device pixels. */
 export const sprite = method(dpr => {
@@ -11,6 +13,17 @@ export const sprite = method(dpr => {
   const offset = CIRCLE.RADIUS * dpr;
   return (ctx, w) => {
     const { x, y, n } = w;
+    if (w.colorSpeed === true) {
+      // A single-colour tile cannot be tinted per object; fall back to arcs.
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      for (let i = 0; i < n; i++) {
+        ctx.fillStyle = speedColor(speedOf(w, i));
+        ctx.beginPath();
+        ctx.arc(Math.round(x[i]), Math.round(y[i]), CIRCLE.RADIUS, 0, TAU);
+        ctx.fill();
+      }
+      return;
+    }
     ctx.setTransform(1, 0, 0, 1, 0, 0); // device pixels
     for (let i = 0; i < n; i++) {
       ctx.drawImage(
@@ -73,7 +86,9 @@ export const arc = method(dpr => {
   return (ctx, w) => {
     const { x, y, n } = w;
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    const color = w.colorSpeed === true;
     for (let i = 0; i < n; i++) {
+      if (color) ctx.fillStyle = speedColor(speedOf(w, i));
       ctx.beginPath();
       ctx.arc(Math.round(x[i]), Math.round(y[i]), r, 0, TAU);
       ctx.fill();

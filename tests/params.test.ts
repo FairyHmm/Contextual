@@ -10,6 +10,7 @@ describe("parseParams", () => {
       seed: 7,
       motion: "line",
       pointer: "none",
+      color: "none",
       hud: false,
       method: "arc",
       freeze: null,
@@ -23,6 +24,7 @@ describe("parseParams", () => {
       seed: 1,
       motion: "line",
       pointer: "none",
+      color: "none",
       hud: false,
       method: null,
       freeze: null,
@@ -47,6 +49,11 @@ describe("parseParams", () => {
     expect(parseParams("?hud=1").hud).toBe(true);
     expect(parseParams("?hud=0").hud).toBe(false);
     expect(parseParams("").hud).toBe(false);
+  });
+
+  it("reads the color mode", () => {
+    expect(parseParams("?color=speed").color).toBe("speed");
+    expect(parseParams("").color).toBe("none");
   });
 
   it("reads freeze, including 0", () => {

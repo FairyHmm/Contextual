@@ -1,8 +1,10 @@
 import type { World } from "../../sim/utils/world";
-import { circleTile } from "../canvas2d/setup";
+import { circleTile, TAU } from "../canvas2d/setup";
+import { speedColor } from "../utils/color";
+import { paintSpotlight } from "../utils/spotlight";
 import { surface } from "../utils/surface";
 import type { RendererFactory } from "../utils/types";
-import { STYLE, circleStyle } from "../utils/visual";
+import { CIRCLE, STYLE, circleStyle } from "../utils/visual";
 
 /** Any 2D context: the offscreen and on-screen sources use the same calls. */
 type Painter2D = CanvasRenderingContext2D | OffscreenCanvasRenderingContext2D;
@@ -12,6 +14,9 @@ interface Brush {
   tile: HTMLCanvasElement;
   offset: number;
 }
+
+/** Speed in px/s for object `i`. */
+const speedOf = (w: World, i: number): number => Math.hypot(w.vx[i], w.vy[i]);
 
 /** Clears to the background and blits the circle tile at each dot. */
 function paint(
@@ -25,13 +30,26 @@ function paint(
   ctx.setTransform(1, 0, 0, 1, 0, 0);
   ctx.fillStyle = STYLE.BACKGROUND;
   ctx.fillRect(0, 0, width, height);
-  for (let i = 0; i < w.n; i++) {
-    ctx.drawImage(
-      brush.tile,
-      Math.round(w.x[i] * dpr - brush.offset),
-      Math.round(w.y[i] * dpr - brush.offset),
-    );
+  if (w.colorSpeed === true) {
+    // A single-colour tile cannot be tinted per object; fall back to arcs.
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    for (let i = 0; i < w.n; i++) {
+      ctx.fillStyle = speedColor(speedOf(w, i));
+      ctx.beginPath();
+      ctx.arc(Math.round(w.x[i]), Math.round(w.y[i]), CIRCLE.RADIUS, 0, TAU);
+      ctx.fill();
+    }
+  } else {
+    for (let i = 0; i < w.n; i++) {
+      ctx.drawImage(
+        brush.tile,
+        Math.round(w.x[i] * dpr - brush.offset),
+        Math.round(w.y[i] * dpr - brush.offset),
+      );
+    }
   }
+  const p = w.pointer;
+  if (p?.active === true) paintSpotlight(ctx, p, dpr, width, height);
 }
 
 /** The visible bitmaprenderer target plus the shared per-frame constants. */

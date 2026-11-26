@@ -1,18 +1,88 @@
-import type { World } from "../../sim/utils/world";
+import { POINTER } from "../../sim/utils/pointer-const";
+import type { PointerState, World } from "../../sim/utils/world";
+import { BAND, DIM } from "../utils/spotlight";
 import { CIRCLE, STYLE } from "../utils/visual";
 
 // SVG helpers shared by both variants: one <svg> with a CSS-px viewBox.
 
 export const SVG_NS = "http://www.w3.org/2000/svg";
 
+/**
+ * The spotlight overlay: a dim rect with a radial hole that follows the
+ * pointer.
+ */
+export interface SvgSpotlight {
+  update(pointer: PointerState | undefined): void;
+}
+
 export interface Svg {
   svg: SVGSVGElement;
   defs: SVGDefsElement;
   /** Top-level layer that holds the moving content. */
   layer: SVGGElement;
+  /** The dim overlay (a rect on top), moved by the pointer. */
+  spot: SvgSpotlight;
 }
 
-/** Creates the stage `<svg>`, its `<defs>`, and a content layer. */
+/** Builds the dim rect + radial-gradient mask and appends the rect on top. */
+function mountSpotlight(
+  svg: SVGSVGElement,
+  defs: SVGDefsElement,
+  width: number,
+  height: number,
+): SvgSpotlight {
+  const r = POINTER.RADIUS;
+  const grad = document.createElementNS(SVG_NS, "radialGradient");
+  grad.setAttribute("id", "spot-grad");
+  grad.setAttribute("gradientUnits", "userSpaceOnUse");
+  grad.setAttribute("cx", "0");
+  grad.setAttribute("cy", "0");
+  grad.setAttribute("r", String(r + BAND));
+  const inner = Math.max(0, r - BAND) / (r + BAND);
+  for (const [offset, color] of [
+    [0, "#000"],
+    [inner, "#000"],
+    [1, "#fff"],
+  ] as const) {
+    const stop = document.createElementNS(SVG_NS, "stop");
+    stop.setAttribute("offset", String(offset));
+    stop.setAttribute("stop-color", color);
+    grad.append(stop);
+  }
+  const mask = document.createElementNS(SVG_NS, "mask");
+  mask.setAttribute("id", "spot-mask");
+  const mrect = document.createElementNS(SVG_NS, "rect");
+  mrect.setAttribute("width", String(width));
+  mrect.setAttribute("height", String(height));
+  mrect.setAttribute("fill", "url(#spot-grad)");
+  mask.append(mrect);
+  defs.append(grad, mask);
+  const dim = document.createElementNS(SVG_NS, "rect");
+  dim.setAttribute("width", String(width));
+  dim.setAttribute("height", String(height));
+  dim.setAttribute("fill", DIM);
+  dim.setAttribute("mask", "url(#spot-mask)");
+  dim.setAttribute("pointer-events", "none");
+  dim.setAttribute("display", "none");
+  svg.append(dim);
+  return {
+    update(pointer) {
+      if (pointer?.active !== true) {
+        if (dim.getAttribute("display") !== "none") {
+          dim.setAttribute("display", "none");
+        }
+        return;
+      }
+      if (dim.getAttribute("display") === "none") {
+        dim.setAttribute("display", "inline");
+      }
+      grad.setAttribute("cx", String(pointer.x));
+      grad.setAttribute("cy", String(pointer.y));
+    },
+  };
+}
+
+/** Creates the stage `<svg>`, its `<defs>`, a content layer and the dim. */
 export function svgLayer(width: number, height: number): Svg {
   const svg = document.createElementNS(SVG_NS, "svg");
   svg.setAttribute("viewBox", `0 0 ${width} ${height}`);
@@ -23,7 +93,8 @@ export function svgLayer(width: number, height: number): Svg {
   svg.append(defs);
   const layer = document.createElementNS(SVG_NS, "g");
   svg.append(layer);
-  return { svg, defs, layer };
+  const spot = mountSpotlight(svg, defs, width, height);
+  return { svg, defs, layer, spot };
 }
 
 /** Mounts the `<svg>` on the stage and returns its parts. */

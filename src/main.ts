@@ -5,10 +5,11 @@ import { createHud } from "./render/utils/hud";
 import { resolveMotion } from "./sim";
 
 async function run(stage: HTMLElement): Promise<void> {
-  const { variant, method, n, seed, freeze, motion, pointer, hud } =
+  const { variant, method, n, seed, freeze, motion, pointer, color, hud } =
     parseParams(location.search);
   const create = resolve(variant, method);
   const sim = resolveMotion(motion)(n, seed, { pointer });
+  if (color === "speed") sim.world.colorSpeed = true;
   const renderer = create(stage, sim.world);
   await renderer.ready;
   const panel = hud ? createHud() : null;

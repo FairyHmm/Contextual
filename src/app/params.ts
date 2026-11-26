@@ -30,6 +30,8 @@ export interface RunParams {
   motion: Motion;
   /** Pointer mode for pointer-driven motions (`none` default). */
   pointer: string;
+  /** Colour mode (`none` default); `speed` colours each object by speed. */
+  color: string;
   /** Show the dev stats panel (live only); off by default. */
   hud: boolean;
   /** Implementation method within the variant; null = the variant's default. */
@@ -60,6 +62,7 @@ export function parseParams(search: string): RunParams {
     seed: Number.isInteger(seed) ? seed : DEFAULT_SEED,
     motion: isOf(motion, MOTIONS) ? motion : "line",
     pointer: pointer !== null && pointer !== "" ? pointer : DEFAULT_POINTER,
+    color: q.get("color") ?? "none",
     hud: q.get("hud") === "1",
     method: q.get("method"),
     freeze: Number.isInteger(freeze) && freeze >= 0 ? freeze : null,

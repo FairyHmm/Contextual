@@ -49,7 +49,7 @@ function writer(
   write: DWriter = attrD,
 ): RendererFactory {
   return (stage, world) => {
-    const { layer } = mountSvg(stage, world);
+    const { layer, spot } = mountSvg(stage, world);
     const nodes = setup(layer);
     const buffers: string[][] = nodes.map(() => []);
     const join = nodes.length;
@@ -63,6 +63,7 @@ function writer(
         for (let i = 0; i < nodes.length; i++) {
           write(nodes[i], buffers[i].join(""));
         }
+        spot.update(w.pointer);
       },
     };
   };

@@ -36,6 +36,8 @@ export interface World {
   vy: Float64Array;
   /** Set by pointer-driven motions (boids); renderers read it for the overlay. */
   pointer?: PointerState;
+  /** When true, renderers colour each object by speed (`?color=speed`). */
+  colorSpeed?: boolean;
 }
 
 /** A running scene: the state and the rule that advances it. */
