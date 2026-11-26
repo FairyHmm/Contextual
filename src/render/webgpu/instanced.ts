@@ -1,3 +1,4 @@
+import { packPositionsSpeed } from "../utils/positions";
 import shader from "./instanced.wgsl";
 import { type GpuSetup, gpuMethod } from "./method";
 import { USAGE } from "./setup";
@@ -20,6 +21,11 @@ const instancedStep: GpuSetup = (device, canvas, data, uniform, module) => {
           stepMode: "instance",
           attributes: [{ shaderLocation: 1, offset: 0, format: "float32" }],
         },
+        {
+          arrayStride: 4,
+          stepMode: "instance",
+          attributes: [{ shaderLocation: 2, offset: 0, format: "float32" }],
+        },
       ],
     },
     fragment: {
@@ -40,6 +46,8 @@ const instancedStep: GpuSetup = (device, canvas, data, uniform, module) => {
   return {
     pipeline,
     bindGroup,
+    frame: true,
+    speed: true,
     upload(dev, src) {
       dev.queue.writeBuffer(instances, 0, src);
       return instances;
@@ -47,4 +55,9 @@ const instancedStep: GpuSetup = (device, canvas, data, uniform, module) => {
   };
 };
 
-export const instanced = gpuMethod(shader, instancedStep);
+export const instanced = gpuMethod(
+  shader,
+  instancedStep,
+  packPositionsSpeed,
+  3,
+);

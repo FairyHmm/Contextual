@@ -1,8 +1,9 @@
+import { packPositionsSpeed } from "../utils/positions";
 import { type GpuSetup, gpuMethod } from "./method";
 import { USAGE } from "./setup";
 import shader from "./storage.wgsl";
 
-/** Instanced quads reading centers from a storage buffer via instance_index. */
+/** Instanced quads reading centers + speed from a storage buffer. */
 const storageStep: GpuSetup = (device, canvas, data, uniform, module) => {
   const centers = device.createBuffer({
     size: data.byteLength,
@@ -28,6 +29,7 @@ const storageStep: GpuSetup = (device, canvas, data, uniform, module) => {
   return {
     pipeline,
     bindGroup,
+    frame: true,
     upload(dev, src) {
       dev.queue.writeBuffer(centers, 0, src);
       return undefined;
@@ -35,4 +37,4 @@ const storageStep: GpuSetup = (device, canvas, data, uniform, module) => {
   };
 };
 
-export const storage = gpuMethod(shader, storageStep);
+export const storage = gpuMethod(shader, storageStep, packPositionsSpeed, 3);

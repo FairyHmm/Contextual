@@ -69,13 +69,15 @@ export function glContext(
   return gl;
 }
 
-/** The five circle uniforms every variant's shaders share. */
+/** The circle uniforms every variant's shaders share. */
 export interface CircleUniforms {
   size: WebGLUniformLocation | null;
   diameter: WebGLUniformLocation | null;
   fill: WebGLUniformLocation | null;
   bg: WebGLUniformLocation | null;
   radius: WebGLUniformLocation | null;
+  /** 0/1: colour each object by speed (shaders that declare it). */
+  color: WebGLUniformLocation | null;
 }
 
 /** Fetches the shared uniform locations; unused ones stay `null`. */
@@ -86,6 +88,7 @@ export function uniforms(gl: GL, program: WebGLProgram): CircleUniforms {
     fill: gl.getUniformLocation(program, "u_fill"),
     bg: gl.getUniformLocation(program, "u_bg"),
     radius: gl.getUniformLocation(program, "u_radius"),
+    color: gl.getUniformLocation(program, "u_color"),
   };
 }
 
@@ -120,6 +123,10 @@ export interface StyledProgram {
   /** `a_x` and `a_y` (the SoA position floats), or -1 when absent. */
   x: number;
   y: number;
+  /** `a_speed` (the colour ramp), or -1 when absent. */
+  speed: number;
+  /** `u_color` (0/1), or null when absent. */
+  color: WebGLUniformLocation | null;
 }
 
 /**
@@ -143,6 +150,8 @@ export function styledProgram(
     corner: gl.getAttribLocation(program, "a_corner"),
     x: gl.getAttribLocation(program, "a_x"),
     y: gl.getAttribLocation(program, "a_y"),
+    speed: gl.getAttribLocation(program, "a_speed"),
+    color: gl.getUniformLocation(program, "u_color"),
   };
 }
 

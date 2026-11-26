@@ -2,12 +2,15 @@ precision mediump float;
 uniform vec3 u_fill;
 uniform vec3 u_bg;
 uniform float u_radius;
+uniform float u_color;
 varying vec2 v_uv;
+varying vec3 v_color;
 
 #include "../utils/circle.glsl"
 
 void main() {
   float a = circleAlpha(v_uv, u_radius);
   if (a <= 0.0) discard;
-  gl_FragColor = vec4(mix(u_bg, u_fill, a), 1.0);
+  vec3 fill = u_color > 0.5 ? v_color : u_fill;
+  gl_FragColor = vec4(mix(u_bg, fill, a), 1.0);
 }

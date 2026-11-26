@@ -1,3 +1,4 @@
+import { packPositionsSpeed } from "../utils/positions";
 import shader from "./instanced.wgsl";
 import { type GpuSetup, gpuMethod } from "./method";
 import { USAGE } from "./setup";
@@ -28,6 +29,11 @@ const ringStep: GpuSetup = (device, canvas, data, uniform, module) => {
           stepMode: "instance",
           attributes: [{ shaderLocation: 1, offset: 0, format: "float32" }],
         },
+        {
+          arrayStride: 4,
+          stepMode: "instance",
+          attributes: [{ shaderLocation: 2, offset: 0, format: "float32" }],
+        },
       ],
     },
     fragment: {
@@ -45,6 +51,8 @@ const ringStep: GpuSetup = (device, canvas, data, uniform, module) => {
   return {
     pipeline,
     bindGroup,
+    frame: true,
+    speed: true,
     upload(dev, src) {
       const buffer = buffers[current];
       dev.queue.writeBuffer(buffer, 0, src);
@@ -54,4 +62,4 @@ const ringStep: GpuSetup = (device, canvas, data, uniform, module) => {
   };
 };
 
-export const ring = gpuMethod(shader, ringStep);
+export const ring = gpuMethod(shader, ringStep, packPositionsSpeed, 3);

@@ -1,14 +1,14 @@
 import { type GlSetup, gl2, glMethod } from "../utils/gl-method";
-import { packPositionsInterleaved } from "../utils/positions";
+import { packPositionsInterleaved4 } from "../utils/positions";
 import fragment from "./quads.frag.glsl";
 import vertex from "./texture.vert.glsl";
 
 const TEX_WIDTH = 1024;
 
-/** Positions in an RG32F texture, read with texelFetch in the vertex shader. */
+/** Positions + speed in an RGBA32F texture, read with texelFetch. */
 const textureStep: GlSetup<WebGL2RenderingContext> = (gl, world, p) => {
   const texHeight = Math.ceil(world.n / TEX_WIDTH);
-  const data = new Float32Array(TEX_WIDTH * texHeight * 2);
+  const data = new Float32Array(TEX_WIDTH * texHeight * 4);
   const tex = gl.createTexture();
   gl.activeTexture(gl.TEXTURE0);
   gl.bindTexture(gl.TEXTURE_2D, tex);
@@ -19,11 +19,11 @@ const textureStep: GlSetup<WebGL2RenderingContext> = (gl, world, p) => {
   gl.texImage2D(
     gl.TEXTURE_2D,
     0,
-    gl.RG32F,
+    gl.RGBA32F,
     TEX_WIDTH,
     texHeight,
     0,
-    gl.RG,
+    gl.RGBA,
     gl.FLOAT,
     null,
   );
@@ -41,7 +41,7 @@ const textureStep: GlSetup<WebGL2RenderingContext> = (gl, world, p) => {
         0,
         TEX_WIDTH,
         texHeight,
-        gl.RG,
+        gl.RGBA,
         gl.FLOAT,
         data,
       );
@@ -50,11 +50,11 @@ const textureStep: GlSetup<WebGL2RenderingContext> = (gl, world, p) => {
   };
 };
 
-/** Positions in an RG32F texture, read with texelFetch in the vertex shader. */
+/** Positions + speed in an RGBA32F texture, read with texelFetch. */
 export const texture = glMethod(
   gl2,
   vertex,
   fragment,
   textureStep,
-  packPositionsInterleaved,
+  packPositionsInterleaved4,
 );

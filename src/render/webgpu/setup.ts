@@ -1,3 +1,5 @@
+import { POINTER } from "../../sim/utils/pointer-const";
+import { BAND } from "../utils/spotlight";
 import { circleStyle } from "../utils/visual";
 
 // Shared machinery for the WebGPU variants: context, device, uniform packing
@@ -79,21 +81,58 @@ export function clearColor(dpr: number): GPUColor {
   return { r, g, b, a: 1 };
 }
 
+/**
+ * The per-frame uniform (bind group 1): colour toggle + spotlight dim. 12
+ * floats (9 used, padded to a multiple of 16 for the uniform buffer).
+ */
+export function packFrame(
+  color: boolean,
+  pointer: { x: number; y: number } | undefined,
+  dpr: number,
+): Float32Array {
+  const data = new Float32Array(12);
+  data[0] = color ? 1 : 0;
+  if (pointer !== undefined) {
+    data[1] = pointer.x * dpr;
+    data[2] = pointer.y * dpr;
+    data[3] = POINTER.RADIUS * dpr;
+    data[4] = BAND * dpr;
+    data[5] = 13 / 255;
+    data[6] = 15 / 255;
+    data[7] = 22 / 255;
+    data[8] = 0.62;
+  }
+  return data;
+}
+
 /** The pieces a frame needs; `vertices` binds slot 0 when present. */
 export interface Frame {
   device: GPUDevice;
   context: GPUCanvasContext;
   pipeline: GPURenderPipeline;
   bindGroup: GPUBindGroup;
+  /** Bind group 1 (the per-frame uniform), when the main shader declares it. */
+  bindGroup1?: GPUBindGroup | undefined;
   clear: GPUColor;
   count: number;
   vertices?: GPUBuffer | undefined;
+  /** Bind a third vertex slot (speed) at count*8, when present. */
+  speed?: boolean | undefined;
 }
 
 /** Encodes and submits one clear-and-draw pass. */
 export function drawFrame(frame: Frame): void {
-  const { device, context, pipeline, bindGroup, clear, count, vertices } =
-    frame;
+  const {
+    device,
+    context,
+    pipeline,
+    bindGroup,
+    bindGroup1,
+    clear,
+    count,
+    vertices,
+    speed,
+  } = frame;
   const encoder = device.createCommandEncoder();
   const pass = encoder.beginRenderPass({
     colorAttachments: [
@@ -107,12 +146,43 @@ export function drawFrame(frame: Frame): void {
   });
   pass.setPipeline(pipeline);
   pass.setBindGroup(0, bindGroup);
+  if (bindGroup1 !== undefined) pass.setBindGroup(1, bindGroup1);
   if (vertices !== undefined) {
     pass.setVertexBuffer(0, vertices);
     // The SoA buffer is x[0..count) then y[0..count); slot 1 starts at n*4.
     pass.setVertexBuffer(1, vertices, count * 4);
+    // With colour, a third array (speed) follows at n*8.
+    if (speed === true) pass.setVertexBuffer(2, vertices, count * 8);
   }
   pass.draw(4, count);
+  pass.end();
+  device.queue.submit([encoder.finish()]);
+}
+
+/** A second load-and-draw pass for the spotlight dim (alpha blended). */
+export function drawDim(
+  device: GPUDevice,
+  context: GPUCanvasContext,
+  dim: {
+    pipeline: GPURenderPipeline;
+    bind0: GPUBindGroup;
+    bind1: GPUBindGroup;
+  },
+): void {
+  const encoder = device.createCommandEncoder();
+  const pass = encoder.beginRenderPass({
+    colorAttachments: [
+      {
+        view: context.getCurrentTexture().createView(),
+        loadOp: "load",
+        storeOp: "store",
+      },
+    ],
+  });
+  pass.setPipeline(dim.pipeline);
+  pass.setBindGroup(0, dim.bind0);
+  pass.setBindGroup(1, dim.bind1);
+  pass.draw(4);
   pass.end();
   device.queue.submit([encoder.finish()]);
 }

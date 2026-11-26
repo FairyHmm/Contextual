@@ -8,12 +8,15 @@ struct Uniforms {
 @group(0) @binding(0) var<uniform> u: Uniforms;
 @group(0) @binding(1) var<storage, read> centers: array<f32>;
 
+#include "../utils/frame.wgsl"
+#include "../utils/circle.wgsl"
+#include "../utils/color.wgsl"
+
 struct VSOut {
   @builtin(position) pos: vec4f,
   @location(0) uv: vec2f,
+  @location(1) color: vec3f,
 };
-
-#include "../utils/circle.wgsl"
 
 @vertex
 fn vs(
@@ -25,13 +28,14 @@ fn vs(
     vec2f(-0.5, 0.5), vec2f(0.5, 0.5)
   );
   let c = corners[vi];
-  let n = arrayLength(&centers) / 2u;
+  let n = arrayLength(&centers) / 3u;
   let snapped = floor(vec2f(centers[ii], centers[n + ii]) + 0.5);
   let px = snapped + c * u.diameter;
   let clip = vec2f(px.x / u.size.x * 2.0 - 1.0, 1.0 - px.y / u.size.y * 2.0);
   var out: VSOut;
   out.pos = vec4f(clip, 0.0, 1.0);
   out.uv = c * 2.0;
+  out.color = speedColor(centers[2u * n + ii]);
   return out;
 }
 
@@ -41,5 +45,6 @@ fn fs(in: VSOut) -> @location(0) vec4f {
   if a <= 0.0 {
     discard;
   }
-  return vec4f(mix(u.bg, u.fill, a), 1.0);
+  let fill = select(u.fill, in.color, f.color > 0.5);
+  return vec4f(mix(u.bg, fill, a), 1.0);
 }

@@ -1,4 +1,5 @@
 import type { World } from "../../sim/utils/world";
+import { createDim } from "./dim-gl";
 import { type GL, type StyledProgram, glContext, styledProgram } from "./glsl";
 import { packPositions } from "./positions";
 import { surface } from "./surface";
@@ -48,12 +49,19 @@ export function glMethod<G extends GL>(
     const { canvas, dpr, width, height } = surface(stage, world);
     const gl = makeGl(canvas);
     const program = styledProgram(gl, vs, fs, dpr, width, height);
+    const dim = createDim(gl);
     const { data, draw } = setup(gl, world, program, dpr);
     return {
       render(w) {
         pack(data, w, dpr);
         gl.clear(gl.COLOR_BUFFER_BIT);
+        gl.useProgram(program.program);
+        if (program.color !== null) {
+          gl.uniform1f(program.color, w.colorSpeed === true ? 1 : 0);
+        }
         draw(w);
+        const p = w.pointer;
+        if (p?.active === true) dim.draw(p, dpr, width, height);
       },
     };
   };
