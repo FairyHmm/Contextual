@@ -1,6 +1,7 @@
 import type { World } from "../../sim/utils/world";
 import { speedColor } from "../utils/color";
-import type { RendererFactory } from "../utils/types";
+import type { Method, RendererFactory } from "../utils/types";
+import { FILTER, GLOW } from "../utils/visual";
 import { circleDot, circleTile, mountSvg, SVG_NS } from "./setup";
 
 /** Speed in px/s for object `i`. */
@@ -102,20 +103,31 @@ export const transformDom = many(dot => {
 /** CSS `translate` on a shared class. */
 export const translate: RendererFactory = (stage, world) => {
   const { layer, spot } = mountSvg(stage, world);
-  const style = document.createElement("style");
-  style.textContent = ".dot{translate:0px 0px}";
-  document.head.append(style);
-  const dots = mountDots(layer, world.n, () => {
+  // `layer`/`glow-layer`: one filter over the whole group (vs per shape).
+  if (world.style === "layer") layer.style.filter = FILTER;
+  if (world.style === "glow-layer") layer.style.filter = GLOW;
+  const styleEl = document.createElement("style");
+  styleEl.textContent = ".dot{translate:0px 0px}";
+  document.head.append(styleEl);
+  const dots = mountDots(layer, world.n, (): SVGGraphicsElement => {
     const dot = circleDot();
     dot.setAttribute("class", "dot");
     return dot;
   });
+  // Retained-mode: skip elements whose rounded position did not change.
+  const lastX = new Int32Array(world.n).fill(-1);
+  const lastY = new Int32Array(world.n).fill(-1);
   return {
     render(w) {
       const { x, y, n } = w;
       const color = w.colorSpeed === true;
       for (let i = 0; i < n; i++) {
-        dots[i].style.translate = `${Math.round(x[i])}px ${Math.round(y[i])}px`;
+        const px = Math.round(x[i]);
+        const py = Math.round(y[i]);
+        if (px === lastX[i] && py === lastY[i]) continue;
+        dots[i].style.translate = `${px}px ${py}px`;
+        lastX[i] = px;
+        lastY[i] = py;
         if (color) dots[i].setAttribute("fill", speedColor(speedOf(w, i)));
       }
       spot.update(w.pointer);
@@ -154,5 +166,5 @@ export const manyMethods = {
   transform,
   "transform-dom": transformDom,
   translate,
-  use,
-} satisfies Record<string, RendererFactory>;
+  use: { create: use, supports: { color: ["none"] } },
+} satisfies Record<string, Method>;

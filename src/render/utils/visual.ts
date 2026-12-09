@@ -20,8 +20,12 @@ export const TEXT = {
 /** CSS filter for the filter draw style (`?style=filter`). */
 export const FILTER = "blur(2px)";
 
-/** CSS drop-shadow glow for the `glow-layer` (group) style and the GPU halo. */
-export const GLOW = "drop-shadow(0 0 4px #7aa2f7)";
+/**
+ * CSS drop-shadow glow for the `glow-layer` (group) style, doubled for a
+ * brighter halo. Its radial profile matches the WebGL2 blurred-silhouette halo
+ * (`webgl2/glow.ts`), so the glow being timed is the same effect.
+ */
+export const GLOW = "drop-shadow(0 0 6px #7aa2f7) drop-shadow(0 0 6px #7aa2f7)";
 
 /** Parses `#rrggbb` into 8-bit RGB channels [0,255]. */
 export const rgb = (hex: string): [number, number, number] => {

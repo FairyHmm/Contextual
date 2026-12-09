@@ -1,7 +1,7 @@
 import { POINTER } from "../../sim/utils/pointer-const";
 import type { PointerState, World } from "../../sim/utils/world";
 import { BAND, DIM } from "../utils/spotlight";
-import { CIRCLE, STYLE } from "../utils/visual";
+import { CIRCLE, STYLE, TEXT } from "../utils/visual";
 
 // SVG helpers shared by both variants: one <svg> with a CSS-px viewBox.
 
@@ -120,6 +120,19 @@ export function circleDot(): SVGCircleElement {
   const dot = document.createElementNS(SVG_NS, "circle");
   dot.setAttribute("r", String(CIRCLE.RADIUS));
   dot.setAttribute("fill", STYLE.FILL);
+  return dot;
+}
+
+/** One `<text>` glyph centred on the origin, ready to be positioned. */
+export function textDot(): SVGTextElement {
+  const dot = document.createElementNS(SVG_NS, "text");
+  dot.setAttribute("x", "0");
+  dot.setAttribute("y", "0");
+  dot.setAttribute("text-anchor", "middle");
+  dot.setAttribute("dominant-baseline", "middle");
+  dot.setAttribute("fill", STYLE.FILL);
+  dot.style.font = TEXT.FONT;
+  dot.textContent = TEXT.GLYPH;
   return dot;
 }
 

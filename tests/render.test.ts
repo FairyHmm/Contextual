@@ -58,13 +58,15 @@ describe("render registry", () => {
         "use",
         "rect",
         "image",
+        "animate",
+        "glyphs",
       ].sort(),
     );
   });
 
   it("gives svg-path one method per path shape", () => {
     expect(methods("svg-path").sort()).toEqual(
-      ["chunks", "d", "d-rel", "dots", "cubic", "css-d-rel"].sort(),
+      ["chunks", "d", "d-rel", "dots", "cubic", "css-d-rel", "textpath"].sort(),
     );
   });
 
