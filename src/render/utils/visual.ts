@@ -10,6 +10,19 @@ export const STYLE = {
   FILL: "#7aa2f7",
 };
 
+/** Glyph and font for the text draw style. */
+export const TEXT = {
+  GLYPH: "A",
+  /** CSS `font` shorthand, in CSS px. */
+  FONT: "12px monospace",
+};
+
+/** CSS filter for the filter draw style (`?style=filter`). */
+export const FILTER = "blur(2px)";
+
+/** CSS drop-shadow glow for the `glow-layer` (group) style and the GPU halo. */
+export const GLOW = "drop-shadow(0 0 4px #7aa2f7)";
+
 /** Parses `#rrggbb` into 8-bit RGB channels [0,255]. */
 export const rgb = (hex: string): [number, number, number] => {
   const value = Number.parseInt(hex.slice(1), 16);
