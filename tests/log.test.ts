@@ -18,7 +18,7 @@ const entry: Entry = {
   variant: "2d",
   method: "sprite",
   name: "2d/sprite",
-  color: true,
+  requires: {},
 };
 
 const mode: Mode = {

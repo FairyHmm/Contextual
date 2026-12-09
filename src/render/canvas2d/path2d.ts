@@ -1,4 +1,4 @@
-import type { RendererFactory } from "../utils/types";
+import type { Method } from "../utils/types";
 import { CIRCLE } from "../utils/visual";
 import { circlePath, method, TAU } from "./setup";
 
@@ -57,7 +57,7 @@ export const path2dMerged = method(dpr => {
 });
 
 export const path2DMethods = {
-  path2d,
-  "path2d-stamp": path2dStamp,
-  "path2d-merged": path2dMerged,
-} satisfies Record<string, RendererFactory>;
+  path2d: { create: path2d, supports: { color: ["none"] } },
+  "path2d-stamp": { create: path2dStamp, supports: { color: ["none"] } },
+  "path2d-merged": { create: path2dMerged, supports: { color: ["none"] } },
+} satisfies Record<string, Method>;

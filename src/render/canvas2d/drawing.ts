@@ -1,6 +1,6 @@
 import type { World } from "../../sim/utils/world";
 import { speedColor } from "../utils/color";
-import type { RendererFactory } from "../utils/types";
+import type { Method } from "../utils/types";
 import { CIRCLE } from "../utils/visual";
 import { circleTile, method, TAU } from "./setup";
 
@@ -98,7 +98,7 @@ export const arc = method(dpr => {
 
 export const drawingMethods = {
   sprite,
-  pattern,
-  path,
+  pattern: { create: pattern, supports: { color: ["none"] } },
+  path: { create: path, supports: { color: ["none"] } },
   arc,
-} satisfies Record<string, RendererFactory>;
+} satisfies Record<string, Method>;

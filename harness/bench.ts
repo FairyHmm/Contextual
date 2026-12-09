@@ -1,14 +1,20 @@
 import { parseArgs } from "node:util";
 
-import { FILTER_FLAGS, MOTION_FLAG, count, list, motionOf } from "./lib.ts";
+import {
+  FILTER_FLAGS,
+  FILTER_HELP,
+  MOTION_FLAG,
+  MOTION_HELP,
+  count,
+  list,
+  motionOf,
+} from "./lib.ts";
 import { DEFAULT_LOG_DIR } from "./log.ts";
 import { type Mode } from "./report.ts";
 import { run } from "./run.ts";
 
-const COMMON = `  --method a,b      what to measure: html (a variant), html/translate
-                    (one method), or translate (that name in every variant)
-  --query k=v&k=v   extra URL params for every page (e.g. a later scenario)
-  --motion line|clusters  motion scenario (default: line)
+const COMMON = `${FILTER_HELP}
+${MOTION_HELP}
   --n 1000,5000    object counts (default 1000,5000)
   --runs 1         repeats per case, interleaved; adds a min-max Range column
   --order forward|abba  repeat order (default: forward); abba reverses the

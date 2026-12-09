@@ -8,7 +8,7 @@ import {
 } from "../utils/glsl";
 import { packPositionsSpeed } from "../utils/positions";
 import { circleSprite } from "../utils/sprite";
-import type { RendererFactory } from "../utils/types";
+import type { Method } from "../utils/types";
 import fragmentTexture from "./quads-tex.frag.glsl";
 import fragment from "./quads.frag.glsl";
 import vertex from "./quads.vert.glsl";
@@ -72,8 +72,9 @@ const doubleStep: GlSetup<WebGL2RenderingContext> = (gl, world, p) => {
   };
 };
 
-/** One center buffer, orphaned with bufferData each frame. */
-const orphanStep: GlSetup<WebGL2RenderingContext> = (gl, world, p) => {
+/** One center buffer, orphaned with bufferData each frame. */ const orphanStep: GlSetup<
+  WebGL2RenderingContext
+> = (gl, world, p) => {
   const data = new Float32Array(world.n * 3);
   const vao = gl.createVertexArray();
   gl.bindVertexArray(vao);
@@ -169,4 +170,4 @@ export const quadsMethods = {
   "quads-double": quadsDouble,
   "quads-orphan": quadsOrphan,
   "quads-texture": quadsTexture,
-} satisfies Record<string, RendererFactory>;
+} satisfies Record<string, Method>;

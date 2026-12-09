@@ -1,4 +1,4 @@
-import type { RendererFactory } from "../utils/types";
+import type { Method, RendererFactory } from "../utils/types";
 import { CIRCLE } from "../utils/visual";
 import { classCss, classDot, globalCss, mountDots, type Setup } from "./setup";
 
@@ -40,6 +40,9 @@ export const varsDefault = vars();
 export const varsRegistered = vars(globalCss(REGISTER_XY));
 
 export const varsMethods = {
-  vars: varsDefault,
-  "vars-registered": varsRegistered,
-} satisfies Record<string, RendererFactory>;
+  vars: { create: varsDefault, supports: { color: ["none"] } },
+  "vars-registered": {
+    create: varsRegistered,
+    supports: { color: ["none"] },
+  },
+} satisfies Record<string, Method>;

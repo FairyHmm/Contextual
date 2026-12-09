@@ -8,22 +8,37 @@ import { select } from "../harness/select";
 // has three shapes, and these tests pin how each one resolves.
 
 const ENTRIES: Entry[] = [
-  { variant: "2d", method: "sprite", name: "2d/sprite", color: true },
-  { variant: "html", method: "translate", name: "html/translate", color: true },
-  { variant: "html", method: "transform", name: "html/transform", color: true },
+  { variant: "2d", method: "sprite", name: "2d/sprite", requires: {} },
+  {
+    variant: "html",
+    method: "translate",
+    name: "html/translate",
+    requires: {},
+  },
+  {
+    variant: "html",
+    method: "transform",
+    name: "html/transform",
+    requires: {},
+  },
   {
     variant: "svg-many",
     method: "translate",
     name: "svg-many/translate",
-    color: true,
+    requires: {},
   },
   {
     variant: "svg-many",
     method: "transform",
     name: "svg-many/transform",
-    color: true,
+    requires: {},
   },
-  { variant: "svg-path", method: "d", name: "svg-path/d", color: false },
+  {
+    variant: "svg-path",
+    method: "d",
+    name: "svg-path/d",
+    requires: { color: ["none"] },
+  },
 ];
 
 const pick = (method?: string): Entry[] => select(ENTRIES, { method }).entries;
@@ -86,13 +101,39 @@ describe("select", () => {
       query: "color=speed",
     });
     expect(entries.map(e => e.name)).not.toContain("svg-path/d");
-    expect(dropped).toEqual(["svg-path/d"]);
+    expect(dropped).toEqual([
+      { param: "color", value: "speed", names: ["svg-path/d"] },
+    ]);
   });
 
   it("keeps single-fill methods when colour is off or none", () => {
     expect(select(ENTRIES, { query: "color=none" }).dropped).toEqual([]);
     expect(select(ENTRIES, {}).dropped).toEqual([]);
     expect(pick("svg-path/d")).toHaveLength(1);
+  });
+
+  it("gates methods by any declared param", () => {
+    const gated: Entry[] = [
+      {
+        variant: "2d",
+        method: "glyphs",
+        name: "2d/glyphs",
+        requires: { glyph: ["roll", "ascii"] },
+      },
+      { variant: "2d", method: "sprite", name: "2d/sprite", requires: {} },
+      {
+        variant: "svg-path",
+        method: "textpath",
+        name: "svg-path/textpath",
+        requires: { motion: ["textpath"] },
+      },
+    ];
+    const kept = (motion: string, query?: string): string[] =>
+      select(gated, { motion, query }).entries.map(e => e.name);
+
+    expect(kept("line", "glyph=roll")).toEqual(["2d/glyphs", "2d/sprite"]);
+    expect(kept("line")).toEqual(["2d/sprite"]);
+    expect(kept("textpath")).toEqual(["2d/sprite", "svg-path/textpath"]);
   });
 
   it("fails on an unknown variant, method or pinned method", () => {

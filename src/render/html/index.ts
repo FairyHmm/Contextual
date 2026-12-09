@@ -9,9 +9,7 @@ export const config = {
   methods: {
     ...styleMethods,
     ...varsMethods,
-    typed,
-    rules,
+    typed: { create: typed, supports: { color: ["none"] } },
+    rules: { create: rules, supports: { color: ["none"] } },
   },
-  // These move a shared class/var/rule and never set a per-object colour.
-  color: ["translate", "transform", "inline", "contain", "will-change"],
 } satisfies VariantDef;

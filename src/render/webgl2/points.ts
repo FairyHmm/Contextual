@@ -1,6 +1,6 @@
 import { gl2, glMethod } from "../utils/gl-method";
 import { packPositionsSpeed } from "../utils/positions";
-import { type RendererFactory } from "../utils/types";
+import type { Method } from "../utils/types";
 import { pointStep, pointTextureStep } from "../webgl/points";
 import fragmentTexture from "../webgl/points-tex.frag.glsl";
 import fragment from "../webgl/points.frag.glsl";
@@ -28,4 +28,4 @@ export const pointsTexture = glMethod(
 export const pointsMethods = {
   points,
   "points-texture": pointsTexture,
-} satisfies Record<string, RendererFactory>;
+} satisfies Record<string, Method>;

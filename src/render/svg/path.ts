@@ -1,4 +1,4 @@
-import type { RendererFactory } from "../utils/types";
+import type { Method, RendererFactory } from "../utils/types";
 import { CIRCLE, STYLE } from "../utils/visual";
 import {
   arcParts,
@@ -98,10 +98,10 @@ export const dots = writer(dotOne, dotParts);
 export const chunks = writer(chunked, arcParts);
 
 export const pathMethods = {
-  d,
-  "d-rel": dRel,
-  dots,
-  chunks,
-  cubic,
-  "css-d-rel": cssDRel,
-} satisfies Record<string, RendererFactory>;
+  d: { create: d, supports: { color: ["none"] } },
+  "d-rel": { create: dRel, supports: { color: ["none"] } },
+  dots: { create: dots, supports: { color: ["none"] } },
+  chunks: { create: chunks, supports: { color: ["none"] } },
+  cubic: { create: cubic, supports: { color: ["none"] } },
+  "css-d-rel": { create: cssDRel, supports: { color: ["none"] } },
+} satisfies Record<string, Method>;

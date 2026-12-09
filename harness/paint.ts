@@ -19,6 +19,8 @@ export const cyan = wrap("\x1b[36m", "\x1b[39m");
 export const magenta = wrap("\x1b[35m", "\x1b[39m");
 
 export interface BannerOptions {
+  /** Engine name for the banner (firefox). */
+  browser: string;
   version: string;
   mode: Mode;
   runs: number;
@@ -29,7 +31,7 @@ export interface BannerOptions {
 }
 
 export const banner = (opts: BannerOptions): string => {
-  const { version, mode, runs, width, height, order, motion } = opts;
+  const { browser, version, mode, runs, width, height, order, motion } = opts;
   const windowText = mode.timeBased
     ? `${mode.seconds} s window after ${mode.warmupSeconds} s warm-up`
     : `${mode.frames} frames after ${mode.warmup} warmup`;
@@ -52,7 +54,8 @@ export const banner = (opts: BannerOptions): string => {
       ];
   return [
     bold(
-      `Firefox ${version} · ${width}×${height} · ` +
+      `${browser.charAt(0).toUpperCase()}${browser.slice(1)} ${version} · ` +
+        `${width}×${height} · ` +
         (mode.capped
           ? cyan(`capped ${mode.hz} Hz vsync`)
           : magenta("uncapped rAF")) +

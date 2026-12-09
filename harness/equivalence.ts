@@ -14,6 +14,7 @@ import {
   motionOf,
   startApp,
 } from "./lib.ts";
+import { sharedNote, skipNotes } from "./report.ts";
 import { select } from "./select.ts";
 
 // Equivalence check: same seed and frame, every method against the reference.
@@ -24,7 +25,7 @@ const HELP = `pnpm equivalence [options]
 ${FILTER_HELP}
 ${MOTION_HELP}`;
 
-const REFERENCE = "2d/sprite";
+const REFERENCE = process.env.EQ_REF ?? "2d/sprite";
 const SEED = "1";
 const CASES = [
   { n: 100, freeze: 0 },
@@ -97,25 +98,9 @@ try {
   if (reference === undefined) throw new Error(`no reference ${REFERENCE}`);
   const { entries: picked, shared, dropped } = select(app.entries, values);
   const others = picked.filter(e => e !== reference);
-  if (shared.length > 0) {
-    console.log(
-      `! ${shared.join(", ")} exists in more than one variant: ` +
-        `checking ${shared
-          .map(n =>
-            others
-              .filter(e => e.method === n)
-              .map(e => e.name)
-              .join(" + "),
-          )
-          .join(", ")}. Use --method html/translate to pick one.`,
-    );
-  }
-  if (dropped.length > 0) {
-    console.log(
-      `! colour requested: skipping ${dropped.length} method(s) that ` +
-        `cannot be tinted per object: ${dropped.join(", ")}.`,
-    );
-  }
+  const sharedWarning = sharedNote(shared, others, "checking");
+  if (sharedWarning !== null) console.log(sharedWarning);
+  for (const note of skipNotes(dropped)) console.log(note);
 
   const page = await browser.newPage({ viewport: VIEWPORT });
   // `__name` shim for esbuild-wrapped functions in page.evaluate.

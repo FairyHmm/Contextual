@@ -3,8 +3,12 @@
 //   html            every method of that variant
 //   html/translate  one variant's one method
 //   translate       that name in every variant that has it
+//
+// Gating is declarative: a method's `requires` map names the URL params it
+// needs and the values it accepts, so a new option never touches this file.
 
-import { type Entry, list, wantsColor } from "./lib.ts";
+import { type RunParams, parseParams } from "../src/app/params.ts";
+import { type Drop, type Entry, list } from "./lib.ts";
 
 type MethodRef =
   | { kind: "variant"; variant: string }
@@ -49,14 +53,51 @@ export interface Selection {
   entries: Entry[];
   /** Bare method names that spanned more than one variant, e.g. `translate`. */
   shared: string[];
-  /** Methods dropped because they cannot be tinted (colour was requested). */
-  dropped: string[];
+  /** Why methods were dropped: one entry per gated param. */
+  dropped: Drop[];
 }
 
-/** Narrows entries by the --method flag; unknown tokens fail. */
+/** The app's defaults for every param; gated values fall back to these. */
+const DEFAULTS: RunParams = parseParams("");
+
+const isParam = (param: string): param is keyof RunParams => param in DEFAULTS;
+
+const defaultValue = (param: string): string => {
+  if (!isParam(param)) return "none";
+  const value = DEFAULTS[param];
+  return typeof value === "string" ? value : "none";
+};
+
+/**
+ * Effective params for a run: `--motion` wins for the motion axis, otherwise
+ * `--query`, then the app default (`none`, `line`, `circle`, …).
+ */
+function gateValues(flags: {
+  motion?: string | undefined;
+  query?: string | undefined;
+}): (param: string) => string {
+  const query = new URLSearchParams(flags.query ?? "");
+  const cache = new Map<string, string>();
+  return param => {
+    const hit = cache.get(param);
+    if (hit !== undefined) return hit;
+    const value =
+      param === "motion"
+        ? (flags.motion ?? "line")
+        : (query.get(param) ?? defaultValue(param));
+    cache.set(param, value);
+    return value;
+  };
+}
+
+/** Narrows entries by the --method flag and the requested params. */
 export function select(
   entries: Entry[],
-  flags: { method?: string | undefined; query?: string | undefined },
+  flags: {
+    method?: string | undefined;
+    query?: string | undefined;
+    motion?: string | undefined;
+  },
 ): Selection {
   const names = new Set(entries.map(e => e.method));
   const refs = list(flags.method).map(token => parse(token, names));
@@ -73,12 +114,28 @@ export function select(
     e => refs.length === 0 || refs.some(ref => matches(e, ref)),
   );
 
-  // A colour sweep can only compare methods that tint per object; drop the
-  // single fill/sprite/path methods (and say so) rather than drawing them
-  // uncoloured and reporting a false mismatch.
-  const color = wantsColor(flags.query);
-  const dropped = color ? picked.filter(e => !e.color).map(e => e.name) : [];
-  const kept = color ? picked.filter(e => e.color) : picked;
+  const valueOf = gateValues(flags);
+  const reasons = new Map<string, { value: string; names: string[] }>();
+  const kept = picked.filter(entry => {
+    let ok = true;
+    for (const [param, allowed] of Object.entries(entry.requires)) {
+      const value = valueOf(param);
+      if (allowed.includes(value)) continue;
+      ok = false;
+      const reason = reasons.get(param);
+      if (reason === undefined) {
+        reasons.set(param, { value, names: [entry.name] });
+      } else {
+        reason.names.push(entry.name);
+      }
+    }
+    return ok;
+  });
+  const dropped: Drop[] = [...reasons].map(([param, reason]) => ({
+    param,
+    value: reason.value,
+    names: reason.names,
+  }));
 
   // Only a bare method name can span variants.
   const shared = refs

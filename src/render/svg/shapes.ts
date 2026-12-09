@@ -1,4 +1,4 @@
-import type { RendererFactory } from "../utils/types";
+import type { Method } from "../utils/types";
 import { CIRCLE, STYLE } from "../utils/visual";
 import { many, type DotSetup } from "./many";
 import { SVG_NS } from "./setup";
@@ -50,5 +50,5 @@ export const image = many(topLeftPut, imageDot);
 
 export const shapeMethods = {
   rect,
-  image,
-} satisfies Record<string, RendererFactory>;
+  image: { create: image, supports: { color: ["none"] } },
+} satisfies Record<string, Method>;

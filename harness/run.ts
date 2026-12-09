@@ -10,7 +10,13 @@ import {
 } from "./lib.ts";
 import { type Row, collectRecords, createRunDir, writeRunLog } from "./log.ts";
 import { banner, heading, paintTable, yellow } from "./paint.ts";
-import { type Mode, header, summarize } from "./report.ts";
+import {
+  type Mode,
+  header,
+  sharedNote,
+  skipNotes,
+  summarize,
+} from "./report.ts";
 import { type Sample, measure, recordFrames } from "./sample.ts";
 import { select } from "./select.ts";
 import { table } from "./table.ts";
@@ -83,7 +89,8 @@ const metaOf = (
   entries: Entry[],
 ): Record<string, unknown> => ({
   date: new Date().toISOString(),
-  browser: browser.version(),
+  browser: "firefox",
+  browserVersion: browser.version(),
   viewport: VIEWPORT,
   motion: opts.motion,
   ns: opts.ns,
@@ -130,6 +137,7 @@ export async function run(opts: RunOptions): Promise<void> {
     const HEADER = COLUMNS.map(c => c.name);
     console.log(
       banner({
+        browser: "firefox",
         version: browser.version(),
         mode,
         runs: opts.runs,
@@ -139,25 +147,10 @@ export async function run(opts: RunOptions): Promise<void> {
         motion: opts.motion,
       }),
     );
-    if (shared.length > 0) {
-      const names = shared
-        .map(name => entries.filter(e => e.method === name))
-        .map(hits => hits.map(e => e.name).join(" + "))
-        .join(", ");
-      console.log(
-        yellow(
-          `! ${shared.join(", ")} exists in more than one variant: ` +
-            `running ${names}. Use --method html/translate to pick one.`,
-        ),
-      );
-    }
-    if (dropped.length > 0) {
-      console.log(
-        yellow(
-          `! colour requested: skipping ${dropped.length} method(s) that ` +
-            `cannot be tinted per object: ${dropped.join(", ")}.`,
-        ),
-      );
+    const sharedWarning = sharedNote(shared, entries);
+    if (sharedWarning !== null) console.log(yellow(sharedWarning));
+    for (const note of skipNotes(dropped)) {
+      console.log(yellow(note));
     }
     for (const n of opts.ns) {
       const samples = await collect(page, app, entries, n, opts, budget);

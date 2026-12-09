@@ -1,3 +1,4 @@
+import type { Drop, Entry } from "./lib.ts";
 import { type Sample, median } from "./sample.ts";
 
 /** What the two subcommands measure. */
@@ -91,4 +92,37 @@ export function summarize(
     median(samples.map(s => s.delivered)).toFixed(0),
     median(samples.map(s => s.low1)).toFixed(0),
   ];
+}
+
+/** The "skipping…" notes for methods a sweep dropped, one per gated param. */
+export function skipNotes(dropped: readonly Drop[]): string[] {
+  return dropped.map(
+    ({ param, value, names }) =>
+      `! ${param}=${value}: skipping ${names.length} method(s) that do not ` +
+      `support it: ${names.join(", ")}.`,
+  );
+}
+
+/**
+ * The warning for a bare method name that spans variants, or null when none do.
+ * `entries` is what is actually being run (or checked); `verb` sets the note.
+ */
+export function sharedNote(
+  shared: readonly string[],
+  entries: readonly Entry[],
+  verb = "running",
+): string | null {
+  if (shared.length === 0) return null;
+  const names = shared
+    .map(name =>
+      entries
+        .filter(e => e.method === name)
+        .map(e => e.name)
+        .join(" + "),
+    )
+    .join(", ");
+  return (
+    `! ${shared.join(", ")} exists in more than one variant: ` +
+    `${verb} ${names}. Use --method html/translate to pick one.`
+  );
 }

@@ -4,6 +4,11 @@ import { createServer } from "vite";
 import type { ViteDevServer } from "vite";
 
 import { MOTIONS } from "../src/app/params.ts";
+import {
+  type Method,
+  type Supports,
+  supportsOf,
+} from "../src/render/utils/types.ts";
 
 // Harness helpers: app server, registry entries, flags and Firefox launch.
 
@@ -41,17 +46,6 @@ export const list = (s: string | undefined): string[] =>
     .map(item => item.trim())
     .filter(item => item !== "");
 
-/**
- * Does this `--query` ask for colour-by-speed? (`color` set to anything but
- * none.)
- */
-export const wantsColor = (query: string | undefined): boolean => {
-  for (const [key, value] of new URLSearchParams(query ?? "")) {
-    if (key === "color" && value !== "" && value !== "none") return true;
-  }
-  return false;
-};
-
 export const count = (s: string | undefined): number => {
   const n = Number(s);
   if (!Number.isInteger(n) || n <= 0) throw new Error(`bad number: ${s}`);
@@ -63,23 +57,32 @@ export interface Entry {
   method: string;
   /** "variant/method", as printed in tables and file names. */
   name: string;
-  /** The method can be tinted per object (colour-by-speed). */
-  color: boolean;
+  /** Param values this method needs; empty = no constraint. */
+  requires: Supports;
+}
+
+/** Why methods were dropped in a sweep: one reason per param. */
+export interface Drop {
+  param: string;
+  value: string;
+  names: string[];
 }
 
 /** The part of `IMPLEMENTATIONS` in src/render/index.ts used here. */
-type Registry = Record<
-  string,
-  { methods: Record<string, unknown>; color?: readonly string[] }
->;
+type Registry = Record<string, { methods: Record<string, Method> }>;
+
+function isVariantDef(def: unknown): boolean {
+  if (typeof def !== "object" || def === null) return false;
+  return (
+    "methods" in def && typeof def.methods === "object" && def.methods !== null
+  );
+}
 
 function isRegistry(x: unknown): x is Registry {
   return (
     typeof x === "object" &&
     x !== null &&
-    Object.values(x).every(
-      def => typeof def === "object" && def !== null && "methods" in def,
-    )
+    Object.values(x).every(def => isVariantDef(def))
   );
 }
 
@@ -103,18 +106,13 @@ export async function startApp(): Promise<App> {
     throw new Error("src/render/index.ts: no IMPLEMENTATIONS");
   }
   const entries = Object.entries(loaded.IMPLEMENTATIONS).flatMap(
-    ([variant, def]) => {
-      const all = Object.keys(def.methods);
-      // Omitted `color` means every method tints; a list names exactly the
-      // ones that do (possibly none).
-      const tinted = new Set(def.color ?? all);
-      return all.map(method => ({
+    ([variant, def]) =>
+      Object.entries(def.methods).map(([method, entry]) => ({
         variant,
         method,
         name: `${variant}/${method}`,
-        color: tinted.has(method),
-      }));
-    },
+        requires: supportsOf(entry) ?? {},
+      })),
   );
   return { server, base, entries, close: () => server.close() };
 }
