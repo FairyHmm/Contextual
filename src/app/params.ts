@@ -12,8 +12,14 @@ export const VARIANTS = [
 ] as const;
 export type Variant = (typeof VARIANTS)[number];
 
-/** Motion scenarios. */
-export const MOTIONS = ["line", "clusters", "boids"] as const;
+/** Motion scenarios. `textpath` is its own scene; the rest are position rules. */
+export const MOTIONS = [
+  "line",
+  "clusters",
+  "boids",
+  "orbit",
+  "textpath",
+] as const;
 export type Motion = (typeof MOTIONS)[number];
 
 /** Object-count levels. */
@@ -21,6 +27,22 @@ export const LEVELS = [100, 500, 1000, 2000, 5000] as const;
 
 /** Colour modes; `speed` colours each object by speed. */
 export const COLORS = ["none", "speed"] as const;
+
+/**
+ * Glyph payload attached to a position motion (or implicitly to `textpath`):
+ * `roll` re-rolls the whole BMP each frame (uncacheable), `static` keeps one
+ * whole-BMP set (cacheable), `ascii` rolls only `A`-`Z` (no font fallback).
+ */
+export const GLYPH_MODES = ["none", "roll", "static", "ascii"] as const;
+export type GlyphMode = (typeof GLYPH_MODES)[number];
+
+/**
+ * Draw styles. `layer` applies one filter over the composited group (the
+ * realistic decoration, not a per-shape effect); `glow-layer` is the same with
+ * a drop-shadow instead of a blur.
+ */
+export const STYLES = ["circle", "layer", "glow-layer"] as const;
+export type Style = (typeof STYLES)[number];
 
 export const DEFAULT_SEED = 1;
 
@@ -46,8 +68,14 @@ export interface RunParams {
   pointer: string;
   /** Colour mode (`none` default); `speed` colours each object by speed. */
   color: string;
+  /** Glyph payload for the text methods (`none` default). */
+  glyph: GlyphMode;
+  /** Draw style (`circle` default); `text` draws a glyph per object. */
+  style: Style;
   /** Show the dev stats panel (live only); off by default. */
   hud: boolean;
+  /** Glyph-set size for the `glyphs` motions; null = whole BMP. */
+  pool: number | null;
   /** Implementation method within the variant; null = the variant's default. */
   method: string | null;
   /** Advance this many fixed steps, draw once, stop. null = run live. */
@@ -139,6 +167,15 @@ export function parseParams(search: string): RunParams {
     pointer = pointerRaw;
   }
 
+  // `pool` bounds the glyph set for the `glyphs` motions (absent → whole BMP).
+  const pool = intParam(
+    q.get("pool"),
+    "pool",
+    Number.NaN,
+    "a positive integer",
+    v => Number.isInteger(v) && v > 0,
+  );
+
   return {
     variant: enumParam(q.get("variant"), "variant", VARIANTS, "2d"),
     n,
@@ -146,7 +183,10 @@ export function parseParams(search: string): RunParams {
     motion: enumParam(q.get("motion"), "motion", MOTIONS, "line"),
     pointer,
     color: enumParam(q.get("color"), "color", COLORS, "none"),
+    glyph: enumParam(q.get("glyph"), "glyph", GLYPH_MODES, "none"),
+    style: enumParam(q.get("style"), "style", STYLES, "circle"),
     hud: q.get("hud") === "1",
+    pool: Number.isInteger(pool) ? pool : null,
     method: q.get("method"),
     freeze: Number.isInteger(freeze) && freeze >= 0 ? freeze : null,
   };

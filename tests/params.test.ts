@@ -11,7 +11,10 @@ describe("parseParams", () => {
       motion: "line",
       pointer: "none",
       color: "none",
+      glyph: "none",
+      style: "circle",
       hud: false,
+      pool: null,
       method: "arc",
       freeze: null,
     });
@@ -25,7 +28,10 @@ describe("parseParams", () => {
       motion: "line",
       pointer: "none",
       color: "none",
+      glyph: "none",
+      style: "circle",
       hud: false,
+      pool: null,
       method: null,
       freeze: null,
     });
@@ -69,6 +75,19 @@ describe("parseParams", () => {
   it("reads the color mode", () => {
     expect(parseParams("?color=speed").color).toBe("speed");
     expect(parseParams("").color).toBe("none");
+  });
+
+  it("reads the glyph payload, defaulting to none", () => {
+    expect(parseParams("?glyph=roll").glyph).toBe("roll");
+    expect(parseParams("?glyph=ascii").glyph).toBe("ascii");
+    expect(parseParams("").glyph).toBe("none");
+    expect(() => parseParams("?glyph=nope")).toThrow(/bad glyph/);
+  });
+
+  it("reads the draw style, defaulting to circle", () => {
+    expect(parseParams("?style=layer").style).toBe("layer");
+    expect(parseParams("").style).toBe("circle");
+    expect(() => parseParams("?style=nope")).toThrow(/bad style/);
   });
 
   it("reads freeze, including 0", () => {

@@ -4,13 +4,34 @@ import { resolve } from "./render";
 import { createHud } from "./render/utils/hud";
 import { resolveMotion } from "./sim";
 
-async function run(stage: HTMLElement): Promise<void> {
-  const { variant, method, n, seed, freeze, motion, pointer, color, hud } =
-    parseParams(location.search);
+const stage = document.getElementById("stage");
+if (stage === null) throw new Error(`#stage is missing from the page`);
+stage.replaceChildren();
+
+async function run(host: HTMLElement): Promise<void> {
+  const {
+    variant,
+    method,
+    n,
+    seed,
+    freeze,
+    motion,
+    pointer,
+    color,
+    glyph,
+    style,
+    hud,
+    pool,
+  } = parseParams(location.search);
   const create = resolve(variant, method);
-  const sim = resolveMotion(motion)(n, seed, { pointer });
+  const sim = resolveMotion(motion)(n, seed, {
+    pointer,
+    glyph,
+    ...(pool === null ? {} : { pool }),
+  });
   if (color === "speed") sim.world.colorSpeed = true;
-  const renderer = create(stage, sim.world);
+  sim.world.style = style;
+  const renderer = create(host, sim.world);
   await renderer.ready;
   const panel = hud ? createHud() : null;
   const onFrame = panel
@@ -21,9 +42,6 @@ async function run(stage: HTMLElement): Promise<void> {
   await driverFor(freeze, onFrame)(sim, renderer);
 }
 
-const stage = document.getElementById("stage");
-if (stage === null) throw new Error(`#stage is missing from the page`);
-stage.replaceChildren();
 void run(stage).catch((error: unknown) => {
   stage.textContent = String(error);
 });

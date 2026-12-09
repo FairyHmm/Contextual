@@ -1,3 +1,4 @@
+import type { GlyphMode } from "../../app/params.ts";
 import { mulberry32 } from "./rng.ts";
 
 /** Stage size in CSS px. */
@@ -25,6 +26,18 @@ export interface PointerState {
   active: boolean;
 }
 
+/** Per-object circular-orbit parameters, shared by the sim and the WAAPI baker. */
+export interface Orbit {
+  baseX: Float64Array;
+  baseY: Float64Array;
+  /** Orbit radius, px. */
+  r: Float64Array;
+  /** Angular speed, rad/s. */
+  w: Float64Array;
+  /** Start phase, rad. */
+  phase: Float64Array;
+}
+
 /** Object state as parallel arrays; one index per object. */
 export interface World {
   n: number;
@@ -36,8 +49,17 @@ export interface World {
   vy: Float64Array;
   /** Set by pointer-driven motions (boids); renderers read it for the overlay. */
   pointer?: PointerState;
+  /** Per-object orbit parameters, set by the `orbit` motion (WAAPI bakes these). */
+  orbit?: Orbit;
+  /** Per-object glyph codepoint, set by the `glyphs` motion (uncachable text). */
+  glyph?: { code: Int32Array };
   /** When true, renderers colour each object by speed (`?color=speed`). */
   colorSpeed?: boolean;
+  /**
+   * Draw style (`circle` default); `layer` one filter over the group,
+   * `glow-layer` the same with a drop-shadow.
+   */
+  style?: "circle" | "layer" | "glow-layer";
 }
 
 /** A running scene: the state and the rule that advances it. */
@@ -50,6 +72,10 @@ export interface Simulation {
 export interface SimOptions {
   /** Pointer mode (`none` default); only pointer-driven motions read it. */
   pointer?: string;
+  /** Glyph-set size for the glyph payload (whole BMP when absent). */
+  pool?: number;
+  /** Glyph payload to attach to a position motion (`none` default). */
+  glyph?: GlyphMode;
 }
 
 /** Builds a fresh simulation for an object count and seed. */

@@ -1,9 +1,9 @@
 import { mulberry32 } from "./utils/rng";
-import type { SimulationFactory } from "./utils/world";
+import type { SimulationFactory, World } from "./utils/world";
 import { createWorld } from "./utils/world";
 
 /** Attractor count, drift, orbit radii and seek time constant. */
-const CLUSTER = {
+export const CLUSTER = {
   /** Number of drifting attractors. */
   COUNT: 4,
   /** How far an attractor drifts from the stage center, in px. */
@@ -20,7 +20,7 @@ const CLUSTER = {
 };
 
 /** Drifting attractors and each object's orbit around its target. */
-interface Clusters {
+export interface Clusters {
   /** Attractor angle, angular speed and drift radius. */
   angle: Float64Array;
   speed: Float64Array;
@@ -36,7 +36,7 @@ interface Clusters {
 }
 
 /** Cluster state from a separate RNG stream. */
-function createClusters(n: number, seed: number): Clusters {
+export function createClusters(n: number, seed: number): Clusters {
   const next = mulberry32(seed ^ 0x9e3779b9);
   const count = CLUSTER.COUNT;
   const clusters: Clusters = {
@@ -69,47 +69,56 @@ function createClusters(n: number, seed: number): Clusters {
  * Objects seek a moving orbit around one of a few drifting attractors. The seek
  * is an exponential approach; positions wrap on the torus.
  */
+export function advanceClusters(
+  world: World,
+  state: Clusters,
+  dt: number,
+): void {
+  if (dt <= 0) return;
+  const { angle, speed, radius, ax, ay, target, orbit, phase, spin } = state;
+  const { width, height, x, y, vx, vy } = world;
+  const cx = width / 2;
+  const cy = height / 2;
+  for (let a = 0; a < angle.length; a++) {
+    angle[a] += speed[a] * dt;
+    ax[a] = cx + Math.cos(angle[a]) * radius[a];
+    ay[a] = cy + Math.sin(angle[a]) * radius[a];
+  }
+  const f = 1 - Math.exp(-dt / CLUSTER.TAU);
+  for (let i = 0; i < world.n; i++) {
+    phase[i] += spin[i] * dt;
+    const a = target[i];
+    const tx = ax[a] + Math.cos(phase[i]) * orbit[i];
+    const ty = ay[a] + Math.sin(phase[i]) * orbit[i];
+    let dx = tx - x[i];
+    let dy = ty - y[i];
+    if (dx >= width / 2) dx -= width;
+    else if (dx < -width / 2) dx += width;
+    if (dy >= height / 2) dy -= height;
+    else if (dy < -height / 2) dy += height;
+    const sx = dx * f;
+    const sy = dy * f;
+    vx[i] = sx / dt;
+    vy[i] = sy / dt;
+    let nx = x[i] + sx;
+    let ny = y[i] + sy;
+    if (nx < 0) nx += width;
+    else if (nx >= width) nx -= width;
+    if (ny < 0) ny += height;
+    else if (ny >= height) ny -= height;
+    x[i] = nx;
+    y[i] = ny;
+  }
+}
+
+/** The `clusters` motion: just the shared attractor advance. */
 export const clusters: SimulationFactory = (n, seed) => {
   const world = createWorld(n, seed);
   const state = createClusters(n, seed);
-  const { angle, speed, radius, ax, ay, target, orbit, phase, spin } = state;
   return {
     world,
     step(dt) {
-      if (dt <= 0) return;
-      const { width, height, x, y, vx, vy } = world;
-      const cx = width / 2;
-      const cy = height / 2;
-      for (let a = 0; a < angle.length; a++) {
-        angle[a] += speed[a] * dt;
-        ax[a] = cx + Math.cos(angle[a]) * radius[a];
-        ay[a] = cy + Math.sin(angle[a]) * radius[a];
-      }
-      const f = 1 - Math.exp(-dt / CLUSTER.TAU);
-      for (let i = 0; i < world.n; i++) {
-        phase[i] += spin[i] * dt;
-        const a = target[i];
-        const tx = ax[a] + Math.cos(phase[i]) * orbit[i];
-        const ty = ay[a] + Math.sin(phase[i]) * orbit[i];
-        let dx = tx - x[i];
-        let dy = ty - y[i];
-        if (dx >= width / 2) dx -= width;
-        else if (dx < -width / 2) dx += width;
-        if (dy >= height / 2) dy -= height;
-        else if (dy < -height / 2) dy += height;
-        const sx = dx * f;
-        const sy = dy * f;
-        vx[i] = sx / dt;
-        vy[i] = sy / dt;
-        let nx = x[i] + sx;
-        let ny = y[i] + sy;
-        if (nx < 0) nx += width;
-        else if (nx >= width) nx -= width;
-        if (ny < 0) ny += height;
-        else if (ny >= height) ny -= height;
-        x[i] = nx;
-        y[i] = ny;
-      }
+      advanceClusters(world, state, dt);
     },
   };
 };
