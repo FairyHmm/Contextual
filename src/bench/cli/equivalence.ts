@@ -3,6 +3,7 @@ import { parseArgs } from "node:util";
 
 import type { Page } from "playwright";
 
+import { select } from "../core/methods/select.ts";
 import {
   FILTER_FLAGS,
   FILTER_HELP,
@@ -13,9 +14,8 @@ import {
   launch,
   motionOf,
   startApp,
-} from "./lib.ts";
+} from "./harness.ts";
 import { sharedNote, skipNotes } from "./report.ts";
-import { select } from "./select.ts";
 
 // Equivalence check: same seed and frame, every method against the reference.
 // Screenshots go to out/equivalence/.

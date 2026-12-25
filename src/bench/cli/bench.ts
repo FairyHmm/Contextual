@@ -1,14 +1,14 @@
 import { parseArgs } from "node:util";
 
+import { list } from "../core/methods/entries.ts";
 import {
   FILTER_FLAGS,
   FILTER_HELP,
   MOTION_FLAG,
   MOTION_HELP,
   count,
-  list,
   motionOf,
-} from "./lib.ts";
+} from "./harness.ts";
 import { DEFAULT_LOG_DIR } from "./log.ts";
 import { type Mode } from "./report.ts";
 import { run } from "./run.ts";
@@ -21,11 +21,14 @@ ${MOTION_HELP}
                         entry order every other repeat (A B B A for two)
   --log-dir <dir>  base folder for run data (default: ${DEFAULT_LOG_DIR});
                     one timestamped folder per session
-  --no-log         skip writing the run CSVs`;
+  --no-log         skip writing the run CSVs
+  --open-graphs    after the run, open graphs.html in the bench browser with
+                    this session's results (close the tab to exit)`;
 
 const LOG_FLAGS = {
   "log-dir": { type: "string" },
   "no-log": { type: "boolean" },
+  "open-graphs": { type: "boolean" },
 } as const;
 
 const HELP = `pnpm bench <command> [options]
@@ -82,6 +85,7 @@ interface CommonValues {
   order?: string | undefined;
   "log-dir"?: string | undefined;
   "no-log"?: boolean | undefined;
+  "open-graphs"?: boolean | undefined;
 }
 
 const commonOf = (values: CommonValues) => ({
@@ -93,6 +97,7 @@ const commonOf = (values: CommonValues) => ({
   order: orderOf(values.order),
   logDir: values["log-dir"] ?? DEFAULT_LOG_DIR,
   log: values["no-log"] !== true,
+  openGraphs: values["open-graphs"] === true,
 });
 
 const command = process.argv[2];

@@ -3,12 +3,9 @@ import type { Browser } from "playwright";
 import { createServer } from "vite";
 import type { ViteDevServer } from "vite";
 
-import { MOTIONS } from "../src/app/params.ts";
-import {
-  type Method,
-  type Supports,
-  supportsOf,
-} from "../src/render/utils/types.ts";
+import { MOTIONS } from "../../app/params.ts";
+import type { Method } from "../../render/utils/types.ts";
+import { type Entry, entriesOf } from "../core/methods/entries.ts";
 
 // Harness helpers: app server, registry entries, flags and Firefox launch.
 
@@ -40,33 +37,11 @@ export const motionOf = (s: string | undefined): string => {
   return value;
 };
 
-export const list = (s: string | undefined): string[] =>
-  (s ?? "")
-    .split(",")
-    .map(item => item.trim())
-    .filter(item => item !== "");
-
 export const count = (s: string | undefined): number => {
   const n = Number(s);
   if (!Number.isInteger(n) || n <= 0) throw new Error(`bad number: ${s}`);
   return n;
 };
-
-export interface Entry {
-  variant: string;
-  method: string;
-  /** "variant/method", as printed in tables and file names. */
-  name: string;
-  /** Param values this method needs; empty = no constraint. */
-  requires: Supports;
-}
-
-/** Why methods were dropped in a sweep: one reason per param. */
-export interface Drop {
-  param: string;
-  value: string;
-  names: string[];
-}
 
 /** The part of `IMPLEMENTATIONS` in src/render/index.ts used here. */
 type Registry = Record<string, { methods: Record<string, Method> }>;
@@ -105,16 +80,12 @@ export async function startApp(): Promise<App> {
     await server.close();
     throw new Error("src/render/index.ts: no IMPLEMENTATIONS");
   }
-  const entries = Object.entries(loaded.IMPLEMENTATIONS).flatMap(
-    ([variant, def]) =>
-      Object.entries(def.methods).map(([method, entry]) => ({
-        variant,
-        method,
-        name: `${variant}/${method}`,
-        requires: supportsOf(entry) ?? {},
-      })),
-  );
-  return { server, base, entries, close: () => server.close() };
+  return {
+    server,
+    base,
+    entries: entriesOf(loaded.IMPLEMENTATIONS),
+    close: () => server.close(),
+  };
 }
 
 /** The page for one entry; `params` and then `--query` go on the URL. */

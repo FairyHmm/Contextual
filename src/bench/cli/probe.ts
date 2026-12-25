@@ -13,7 +13,8 @@ try {
   });
   // `__name` shim for esbuild-wrapped functions in page.evaluate.
   await page.addInitScript("window.__name = f => f;");
-  await page.goto(base);
+  // with a parameter: the bare address is the lab page, not the stage
+  await page.goto(`${base}?variant=2d`);
   const result = await page.evaluate(async () => {
     const stats = (xs: number[]) => {
       const s = xs.toSorted((a, b) => a - b);

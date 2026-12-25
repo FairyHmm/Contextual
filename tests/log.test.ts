@@ -1,6 +1,5 @@
 import { describe, expect, it } from "vitest";
 
-import type { Entry } from "../harness/lib";
 import {
   type RowContext,
   csv,
@@ -8,9 +7,10 @@ import {
   runRow,
   timestamp,
   toRows,
-} from "../harness/log";
-import type { Mode } from "../harness/report";
-import type { Frame, Sample } from "../harness/sample";
+} from "../src/bench/cli/log";
+import type { Mode } from "../src/bench/cli/report";
+import type { Frame, Sample } from "../src/bench/cli/sample";
+import type { Entry } from "../src/bench/core/methods/entries.ts";
 
 // The header is inferred from the row keys and kebab-cased.
 

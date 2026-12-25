@@ -117,21 +117,21 @@ const heatRow = (
   columns: Column[],
   capped: boolean,
 ): void => {
-  const at = (name: string): number => {
-    const index = columns.findIndex(c => c.name === name);
+  const at = (key: string): number => {
+    const index = columns.findIndex(c => c.key === key);
     return index < 0 ? -1 : index + 1; // split("|") adds a leading empty cell
   };
-  const fps = at("FPS");
+  const fps = at("delivered");
   if (fps >= 0) {
     const value = Number(plain[fps]);
     if (Number.isFinite(value)) heatCell(cells, fps, heatFps(value, capped));
   }
-  const drop = at("Drop/s");
+  const drop = at("dropped");
   if (drop >= 0 && capped) {
     const value = Number(plain[drop]);
     if (Number.isFinite(value)) heatCell(cells, drop, heatDrop(value));
   }
-  const low = at("1% low");
+  const low = at("low1");
   if (low >= 0 && !capped) {
     const value = Number(plain[low]);
     if (Number.isFinite(value)) heatCell(cells, low, heatFps(value, false));

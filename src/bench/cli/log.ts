@@ -2,7 +2,7 @@ import { existsSync } from "node:fs";
 import { mkdir, writeFile } from "node:fs/promises";
 import { join } from "node:path";
 
-import type { Entry } from "./lib.ts";
+import type { Entry } from "../core/methods/entries.ts";
 import type { Mode } from "./report.ts";
 import type { Frame, Sample } from "./sample.ts";
 

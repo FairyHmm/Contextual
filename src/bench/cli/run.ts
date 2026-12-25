@@ -1,13 +1,10 @@
 import type { Browser, Page } from "playwright";
 
-import {
-  type App,
-  type Entry,
-  VIEWPORT,
-  appUrl,
-  launch,
-  startApp,
-} from "./lib.ts";
+import type { Entry } from "../core/methods/entries.ts";
+import { timeWindowMs } from "../core/methods/protocol.ts";
+import { select } from "../core/methods/select.ts";
+import { openGraphs, sessionOf } from "./graphs.ts";
+import { type App, VIEWPORT, appUrl, launch, startApp } from "./harness.ts";
 import { type Row, collectRecords, createRunDir, writeRunLog } from "./log.ts";
 import { banner, heading, paintTable, yellow } from "./paint.ts";
 import {
@@ -18,7 +15,6 @@ import {
   summarize,
 } from "./report.ts";
 import { type Sample, measure, recordFrames } from "./sample.ts";
-import { select } from "./select.ts";
 import { table } from "./table.ts";
 
 export interface RunOptions {
@@ -34,6 +30,8 @@ export interface RunOptions {
   logDir: string;
   /** Write the CSVs (default true; `--no-log` turns it off). */
   log: boolean;
+  /** Open graphs.html with this session after the run (default false). */
+  openGraphs?: boolean;
 }
 
 async function collect(
@@ -45,10 +43,11 @@ async function collect(
   budget: number,
 ): Promise<Map<string, Sample[]>> {
   const { mode } = opts;
-  const totalMs = mode.timeBased
-    ? (mode.warmupSeconds + mode.seconds) * 1000
-    : 0;
-  const warmupMs = mode.timeBased ? mode.warmupSeconds * 1000 : 0;
+  const { totalMs, warmupMs } = timeWindowMs(
+    mode.timeBased,
+    mode.seconds,
+    mode.warmupSeconds,
+  );
   const samples = new Map<string, Sample[]>();
   for (const e of entries) samples.set(e.name, []);
   for (let repeat = 1; repeat <= opts.runs; repeat++) {
@@ -120,10 +119,11 @@ export async function run(opts: RunOptions): Promise<void> {
     const mode = opts.mode;
     const budget = mode.capped ? 1000 / mode.hz : 0;
     const limit = mode.timeBased ? 0 : mode.warmup + mode.frames;
-    const totalMs = mode.timeBased
-      ? (mode.warmupSeconds + mode.seconds) * 1000
-      : 0;
-    const warmupMs = mode.timeBased ? mode.warmupSeconds * 1000 : 0;
+    const { totalMs, warmupMs } = timeWindowMs(
+      mode.timeBased,
+      mode.seconds,
+      mode.warmupSeconds,
+    );
     await page.addInitScript(recordFrames(limit, totalMs, warmupMs));
 
     const dir = opts.log ? await createRunDir(opts.logDir) : undefined;
@@ -167,6 +167,9 @@ export async function run(opts: RunOptions): Promise<void> {
           meta,
         });
       }
+    }
+    if (opts.openGraphs === true && runRecords.length > 0) {
+      await openGraphs(browser, app, sessionOf(opts, mode, runRecords));
     }
   } finally {
     await browser.close();
