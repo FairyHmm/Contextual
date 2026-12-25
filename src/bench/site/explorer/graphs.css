@@ -1,0 +1,54 @@
+html,
+body {
+  margin: 0;
+  background: #111;
+  color: #cfd3e6;
+  font: 14px monospace;
+}
+#app {
+  max-width: 960px;
+  margin: 0 auto;
+  padding: 16px;
+}
+a {
+  color: #61afef;
+}
+table {
+  border-collapse: collapse;
+  font-size: 13px;
+  margin: 8px 0 20px;
+}
+th,
+td {
+  padding: 4px 10px;
+  text-align: left;
+  border-bottom: 1px solid #262a38;
+}
+th {
+  color: #9aa;
+  border-bottom-color: #333;
+}
+.note {
+  color: #9aa;
+  font-size: 12px;
+}
+.meta {
+  color: #9aa;
+  font-size: 13px;
+}
+.links {
+  font-size: 13px;
+}
+.err {
+  color: #e06c75;
+  white-space: pre-line;
+}
+.chart {
+  margin: 8px 0 24px;
+}
+.chart h3 {
+  font-size: 13px;
+  font-weight: normal;
+  color: #9aa;
+  margin: 18px 0 6px;
+}
