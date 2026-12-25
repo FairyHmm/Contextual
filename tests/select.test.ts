@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 
-import { type Entry } from "../harness/lib";
-import { select } from "../harness/select";
+import { type Entry } from "../src/bench/core/methods/entries.ts";
+import { select } from "../src/bench/core/methods/select";
 
 // Method names are not unique across variants: `translate` and `transform`
 // are implemented by both `html` and `svg-many`. A `--method` token therefore
