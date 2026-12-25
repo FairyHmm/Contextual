@@ -1,4 +1,5 @@
 import { SCRIPT_NAMES } from "../sim/utils/pointer-script.ts";
+import { bad, enumParam, intParam, isOf } from "./parse.ts";
 
 export const VARIANTS = [
   "2d",
@@ -31,7 +32,7 @@ export const COLORS = ["none", "speed"] as const;
 /**
  * Glyph payload attached to a position motion (or implicitly to `textpath`):
  * `roll` re-rolls the whole BMP each frame (uncacheable), `static` keeps one
- * whole-BMP set (cacheable), `ascii` rolls only `A`-`Z` (no font fallback).
+ * whole-BMP set (cacheable), `ascii` rolls only `A`–`Z` (no font fallback).
  */
 export const GLYPH_MODES = ["none", "roll", "static", "ascii"] as const;
 export type GlyphMode = (typeof GLYPH_MODES)[number];
@@ -58,6 +59,22 @@ export const POINTER_MODES = [
   "mixed",
 ] as const;
 
+/** Query parameter names of the app/stage URL. */
+export const PARAM_KEYS = {
+  variant: "variant",
+  method: "method",
+  n: "n",
+  seed: "seed",
+  freeze: "freeze",
+  motion: "motion",
+  pointer: "pointer",
+  color: "color",
+  glyph: "glyph",
+  style: "style",
+  hud: "hud",
+  pool: "pool",
+} as const;
+
 export interface RunParams {
   variant: Variant;
   n: number;
@@ -82,40 +99,76 @@ export interface RunParams {
   freeze: number | null;
 }
 
-const isOf = <T extends string>(
-  value: string | null,
-  values: readonly T[],
-): value is T =>
-  value !== null && (values as readonly string[]).includes(value);
+/** Defaults shared by URL parsing and callers that only need the baseline. */
+export const RUN_DEFAULTS = {
+  variant: "2d",
+  n: LEVELS[0],
+  seed: DEFAULT_SEED,
+  motion: "line",
+  pointer: DEFAULT_POINTER,
+  color: "none",
+  glyph: "none",
+  style: "circle",
+} as const satisfies Partial<RunParams>;
 
-/** Throws a message that names the bad value and what was expected. */
-function bad(name: string, value: string, expect: string): never {
-  throw new Error(`bad ${name} "${value}"; expected ${expect}`);
+type EnumField = "variant" | "motion" | "color" | "glyph" | "style";
+
+function enumsOf(q: URLSearchParams): Pick<RunParams, EnumField> {
+  const read = <T extends string>(
+    field: EnumField,
+    values: readonly T[],
+    fallback: T,
+  ): T => {
+    const key = PARAM_KEYS[field];
+    return enumParam(q.get(key), key, values, fallback);
+  };
+  return {
+    variant: read("variant", VARIANTS, RUN_DEFAULTS.variant),
+    motion: read("motion", MOTIONS, RUN_DEFAULTS.motion),
+    color: read("color", COLORS, RUN_DEFAULTS.color),
+    glyph: read("glyph", GLYPH_MODES, RUN_DEFAULTS.glyph),
+    style: read("style", STYLES, RUN_DEFAULTS.style),
+  };
 }
 
-/** A present integer param, or `fallback` when absent; throws when malformed. */
-function intParam(
-  raw: string | null,
-  name: string,
+type IntField = "n" | "seed" | "freeze" | "pool";
+type IntRule = readonly [
   fallback: number,
   expect: string,
   ok: (n: number) => boolean,
-): number {
-  if (raw === null) return fallback;
-  const n = Number(raw);
-  if (!ok(n)) bad(name, raw, expect);
-  return n;
+];
+
+const positiveInt = (v: number): boolean => Number.isInteger(v) && v > 0;
+const nonNegInt = (v: number): boolean => Number.isInteger(v) && v >= 0;
+
+const INT_RULES = {
+  n: [RUN_DEFAULTS.n, "a positive integer", positiveInt],
+  seed: [RUN_DEFAULTS.seed, "an integer", Number.isInteger],
+  freeze: [Number.NaN, "a non-negative integer", nonNegInt],
+  pool: [Number.NaN, "a positive integer", positiveInt],
+} as const satisfies Record<IntField, IntRule>;
+
+function intOf(q: URLSearchParams, field: IntField): number {
+  const [fallback, expect, ok] = INT_RULES[field];
+  const key = PARAM_KEYS[field];
+  return intParam(q.get(key), key, fallback, expect, ok);
 }
 
-/** A present enum param: the value if known, else throws; absent → fallback. */
-function enumParam<T extends string>(
-  raw: string | null,
-  name: string,
-  values: readonly T[],
-  fallback: T,
-): T {
-  if (raw === null) return fallback;
-  return isOf(raw, values) ? raw : bad(name, raw, values.join("|"));
+function pointerOf(q: URLSearchParams): string {
+  const raw = q.get(PARAM_KEYS.pointer);
+  if (raw === null || raw === "") return RUN_DEFAULTS.pointer;
+  const script = raw.startsWith("script:") ? raw.slice("script:".length) : null;
+  const known =
+    isOf(raw, POINTER_MODES) ||
+    (script !== null && SCRIPT_NAMES.includes(script));
+  if (!known) {
+    bad(
+      PARAM_KEYS.pointer,
+      raw,
+      "none|attract|repel|mouse|mixed|script:<name>",
+    );
+  }
+  return raw;
 }
 
 /**
@@ -127,67 +180,16 @@ function enumParam<T extends string>(
  */
 export function parseParams(search: string): RunParams {
   const q = new URLSearchParams(search);
-  const freezeRaw = q.get("freeze");
-
-  const n = intParam(
-    q.get("n"),
-    "n",
-    LEVELS[0],
-    "a positive integer",
-    v => Number.isInteger(v) && v > 0,
-  );
-  const seed = intParam(q.get("seed"), "seed", DEFAULT_SEED, "an integer", v =>
-    Number.isInteger(v),
-  );
-  // `freeze` absent → NaN → null (live); present must be a non-negative int.
-  const freeze = intParam(
-    freezeRaw,
-    "freeze",
-    Number.NaN,
-    "a non-negative integer",
-    v => Number.isInteger(v) && v >= 0,
-  );
-
-  const pointerRaw = q.get("pointer");
-  let pointer = DEFAULT_POINTER;
-  if (pointerRaw !== null && pointerRaw !== "") {
-    const script = pointerRaw.startsWith("script:")
-      ? pointerRaw.slice("script:".length)
-      : null;
-    const known =
-      isOf(pointerRaw, POINTER_MODES) ||
-      (script !== null && SCRIPT_NAMES.includes(script));
-    if (!known) {
-      bad(
-        "pointer",
-        pointerRaw,
-        "none|attract|repel|mouse|mixed|script:<name>",
-      );
-    }
-    pointer = pointerRaw;
-  }
-
-  // `pool` bounds the glyph set for the `glyphs` motions (absent → whole BMP).
-  const pool = intParam(
-    q.get("pool"),
-    "pool",
-    Number.NaN,
-    "a positive integer",
-    v => Number.isInteger(v) && v > 0,
-  );
-
+  const freeze = intOf(q, "freeze");
+  const pool = intOf(q, "pool");
   return {
-    variant: enumParam(q.get("variant"), "variant", VARIANTS, "2d"),
-    n,
-    seed,
-    motion: enumParam(q.get("motion"), "motion", MOTIONS, "line"),
-    pointer,
-    color: enumParam(q.get("color"), "color", COLORS, "none"),
-    glyph: enumParam(q.get("glyph"), "glyph", GLYPH_MODES, "none"),
-    style: enumParam(q.get("style"), "style", STYLES, "circle"),
-    hud: q.get("hud") === "1",
+    ...enumsOf(q),
+    n: intOf(q, "n"),
+    seed: intOf(q, "seed"),
+    pointer: pointerOf(q),
+    hud: q.get(PARAM_KEYS.hud) === "1",
     pool: Number.isInteger(pool) ? pool : null,
-    method: q.get("method"),
+    method: q.get(PARAM_KEYS.method),
     freeze: Number.isInteger(freeze) && freeze >= 0 ? freeze : null,
   };
 }
