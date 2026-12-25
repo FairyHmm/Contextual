@@ -1,0 +1,24 @@
+details.code {
+  margin: 12px 0;
+  padding: 8px 10px;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+
+  summary {
+    color: var(--fg);
+    font-weight: 600;
+  }
+
+  input,
+  textarea {
+    width: 100%;
+    margin: 4px 0;
+  }
+
+  .row {
+    display: flex;
+    gap: 6px;
+    flex-wrap: wrap;
+    margin: 4px 0;
+  }
+}

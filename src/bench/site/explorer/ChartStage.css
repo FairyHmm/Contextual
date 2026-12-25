@@ -1,0 +1,132 @@
+.stage {
+  position: relative;
+  padding-bottom: 36px;
+}
+.stage .title {
+  border: 0;
+  background: none;
+  padding: 4px 0;
+  font-size: 26px;
+  font-weight: 700;
+}
+.stage .title span {
+  opacity: 0.5;
+  font-size: 18px;
+}
+.stage .axis {
+  position: absolute;
+  border: 0;
+  background: none;
+}
+.stage .axis.x {
+  bottom: 0;
+  left: 50%;
+  transform: translateX(-50%);
+}
+.stage .axis.y {
+  left: 0;
+  top: 50%;
+  transform: rotate(-90deg);
+  transform-origin: left top;
+}
+.stage .pop {
+  position: absolute;
+  z-index: 5;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+  padding: 8px;
+  border: 1px solid #3a3f55;
+  border-radius: 12px;
+  background: #1b1e2b;
+}
+.stage .pop button.on {
+  outline: 2px solid #5aa9ee;
+}
+.stage .pop.forms {
+  top: 48px;
+  left: 0;
+  width: 640px;
+}
+.stage .pop.forms button {
+  display: flex;
+  flex-direction: column;
+  width: 204px;
+  text-align: left;
+  padding: 8px 10px;
+}
+.stage .pop.forms small {
+  opacity: 0.65;
+}
+.more summary {
+  cursor: pointer;
+  opacity: 0.65;
+  margin-top: 12px;
+}
+.stage .pop.slot-pop {
+  flex-direction: column;
+  flex-wrap: nowrap;
+  max-height: 360px;
+  overflow: auto;
+  max-width: 420px;
+}
+.stage .n-row {
+  position: absolute;
+  left: 0;
+  bottom: 8px;
+  z-index: 2;
+  display: flex;
+  gap: 4px;
+  align-items: center;
+}
+.stage .n-row button {
+  padding: 1px 7px;
+  font-size: 12px;
+  font-family: monospace;
+  opacity: 0.55;
+}
+.stage .n-row button.on {
+  opacity: 1;
+  border-color: var(--accent);
+  background: var(--accent-bg);
+}
+.stage .runs {
+  margin: 0 0 6px;
+  max-width: 92%;
+  color: var(--muted);
+  font-size: 13px;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.stage .slots {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 8px;
+  margin: 2px 0 4px;
+  font-size: 13px;
+}
+.stage .slots .slot {
+  border: 0;
+  background: none;
+  padding: 2px 4px;
+  color: var(--fg);
+}
+.stage .slots .slot span {
+  color: var(--muted);
+  margin-right: 2px;
+}
+.stage .slots .slot.on {
+  outline: 1px solid #5aa9ee;
+}
+.stage .notes {
+  margin: 0 0 4px;
+  color: var(--muted);
+  font-size: 12px;
+}
+.stage .pop hr {
+  width: 100%;
+  border: 0;
+  border-top: 1px solid #3a3f55;
+}

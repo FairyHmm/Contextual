@@ -1,0 +1,58 @@
+.open {
+  display: block;
+  text-align: center;
+  padding: 9px;
+  cursor: pointer;
+  background: var(--accent-bg);
+  border: 1px solid var(--accent);
+  border-radius: 6px;
+
+  input {
+    display: none;
+  }
+}
+
+.search {
+  width: 100%;
+  margin: 12px 0 8px;
+}
+
+.session {
+  display: flex;
+  gap: 6px;
+  align-items: flex-start;
+  padding: 2px 0;
+}
+
+.link {
+  border: 0;
+  background: none;
+  color: var(--accent);
+  padding: 0 6px;
+}
+
+.sources h4 {
+  margin: 14px 0 6px;
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--muted);
+}
+
+.source {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 8px;
+  padding: 2px 0;
+
+  span {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+}
+
+button.wide {
+  width: 100%;
+  margin-bottom: 6px;
+}

@@ -1,0 +1,93 @@
+:root {
+  --bg: #111;
+  --panel: #171a24;
+  --line: #262a38;
+  --fg: #cfd3e6;
+  --muted: #8a90a8;
+  --accent: #61afef;
+  --accent-bg: #23415f;
+}
+
+* {
+  box-sizing: border-box;
+}
+
+html,
+body {
+  margin: 0;
+  height: 100%;
+  background: var(--bg);
+  color: var(--fg);
+  font:
+    13px/1.45 system-ui,
+    sans-serif;
+}
+
+a {
+  color: var(--accent);
+}
+
+code {
+  font-family: monospace;
+  color: #b9c1dc;
+}
+
+button,
+select,
+input,
+textarea {
+  font: inherit;
+  color: inherit;
+  background: #1b1e2b;
+  border: 1px solid #343a4d;
+  border-radius: 6px;
+  padding: 4px 8px;
+}
+
+button {
+  cursor: pointer;
+}
+
+button:hover:not(:disabled),
+select:hover {
+  border-color: var(--accent);
+}
+
+button:disabled {
+  opacity: 0.4;
+  cursor: default;
+}
+
+button.primary {
+  background: var(--accent-bg);
+  border-color: var(--accent);
+}
+
+.muted {
+  color: var(--muted);
+}
+
+.err {
+  color: #e06c75;
+  white-space: pre-wrap;
+}
+
+.lead {
+  color: var(--muted);
+}
+
+.line {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+details summary {
+  cursor: pointer;
+  color: var(--muted);
+}
+
+textarea {
+  font-family: monospace;
+}
